@@ -14,6 +14,21 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  lint:
+    name: Lint scripts and workflows
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install linters
+        run: pip install actionlint-py==1.7.12.25 shellcheck-py==0.12.0.1
+      - name: ShellCheck
+        run: shellcheck scripts/*.sh
+      - name: actionlint
+        run: actionlint
+
   macos:
     name: Build and test (macOS)
     runs-on: macos-15
@@ -35,6 +50,12 @@ jobs:
 
       - name: Build the app
         run: scripts/bundle.sh
+
+      - name: Check the bundle
+        run: |
+          test -s dist/Headroom.app/Contents/Resources/AppIcon.icns
+          plutil -extract CFBundleIconFile raw dist/Headroom.app/Contents/Info.plist
+          lipo -archs dist/Headroom.app/Contents/MacOS/Headroom
 
       - name: Smoke test
         # Launch the bundled app and check it stays up as a menu bar app.

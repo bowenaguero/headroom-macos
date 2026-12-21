@@ -29,6 +29,7 @@ struct GeneralSettings: View {
     @AppStorage(PrefKey.showModels) private var showModels = true
     @AppStorage(PrefKey.localAnalytics) private var localAnalytics = true
     @AppStorage(PrefKey.localAnalyticsRange) private var localRange = LocalRange.today.rawValue
+    @AppStorage(PrefKey.toggleMenuShortcut) private var shortcut = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
 
@@ -55,6 +56,9 @@ struct GeneralSettings: View {
                 .disabled(!localAnalytics)
             }
             Section {
+                LabeledContent("Open the menu") {
+                    ShortcutRecorder(shortcut: $shortcut)
+                }
                 Toggle("Open at login", isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { on in
                         do {
