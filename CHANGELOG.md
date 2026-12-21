@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/bowenaguero/headroom-macos/compare/v0.1.1...v0.2.0) (2026-12-21)
+
+
+### Features
+
+* show the monthly spend limit on plans that have no session or weekly limit ([#7](https://github.com/bowenaguero/headroom-macos/issues/7)) ([68b6189](https://github.com/bowenaguero/headroom-macos/commit/68b618996341ed7dcfd9af2eefb5fb08f732f855))
+
+
+### Bug fixes
+
+* **release:** publish ad hoc builds as full releases so the download link works ([#6](https://github.com/bowenaguero/headroom-macos/issues/6)) ([fb4394f](https://github.com/bowenaguero/headroom-macos/commit/fb4394f42b78e861dc1f8a675621f05a4e93b1ec))
+
 ## [0.1.1](https://github.com/bowenaguero/headroom-macos/compare/v0.1.0...v0.1.1) (2026-12-21)
 
 
