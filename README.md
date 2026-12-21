@@ -100,6 +100,8 @@ HeadroomCore mirrors the GNOME extension's `lib/` modules one to one, so a chang
 1. Bump `VERSION`, add a `## <version>` section to `CHANGELOG.md`, and merge.
 2. Tag the merge commit and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
 
+Publishing a release for a new tag on GitHub works too: the workflow attaches the build to it and keeps your notes. To rebuild an existing tag, run **Release** from the Actions tab with that tag.
+
 The [Release workflow](.github/workflows/release.yml) tests, builds a universal app, signs and notarizes it, and publishes a GitHub release with the zip and its SHA-256.
 
 Signing and notarizing need an [Apple Developer Program](https://developer.apple.com/programs/) membership and these repository secrets (**Settings → Secrets and variables → Actions**). Without them, releases are signed ad hoc and published as pre-releases.
