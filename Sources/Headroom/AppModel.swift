@@ -208,7 +208,12 @@ final class AppModel: ObservableObject {
 
     private func recordHistory(_ usage: Usage) -> [String: WindowReset] {
         var resets: [String: WindowReset] = [:]
-        let windows: [(String, UsageWindow?, Double)] = [("session", usage.session, sessionHours), ("weekly", usage.weekly, weekHours)]
+        let monthly = usage.monthly()
+        let windows: [(String, UsageWindow?, Double)] = [
+            ("session", usage.session, sessionHours),
+            ("weekly", usage.weekly, weekHours),
+            ("monthly", monthly, monthly?.resetsAt.map { monthHours(endingAt: $0) } ?? 31 * 24),
+        ]
         for (key, window, hours) in windows {
             guard let window else { continue }
             let r = recordSample(history, key: key, window: window, lengthHours: hours)
@@ -227,11 +232,13 @@ final class AppModel: ObservableObject {
     private func maybeNotify(_ usage: Usage, resets: [String: WindowReset]) {
         guard prefs.notificationsEnabled else { return }
         let thresholds = prefs.thresholds
+        let monthly = usage.monthly()
         if prefs.notifyReset {
             let minPeak = Double(thresholds.min() ?? 75)
             let windows: [(String, Double, UsageWindow?, String, String)] = [
                 ("session", sessionHours, usage.session, "Your Claude session is fresh again", "session"),
                 ("weekly", weekHours, usage.weekly, "Your weekly Claude limit has reset", "weekly limit"),
+                ("monthly", 31 * 24, monthly, "Your monthly Claude limit has reset", "monthly limit"),
             ]
             for (key, hours, window, title, name) in windows {
                 guard let window, shouldNotifyReset(resets[key], minPeak: minPeak, lengthHours: hours),
@@ -239,7 +246,11 @@ final class AppModel: ObservableObject {
                 notify(title, "You'd used \(Int(reset.peak.rounded()))% of your \(name). You're back to \(Int(window.percent.rounded()))%.")
             }
         }
-        let windows: [(String, String, UsageWindow?)] = [("session", "session", usage.session), ("weekly", "weekly limit", usage.weekly)]
+        let windows: [(String, String, UsageWindow?)] = [
+            ("session", "session", usage.session),
+            ("weekly", "weekly limit", usage.weekly),
+            ("monthly", "monthly limit", monthly),
+        ]
         for (key, name, window) in windows {
             guard let window else { continue }
             let crossed = crossedThresholds(previous: lastPercents[key], percent: window.percent, thresholds: thresholds)
