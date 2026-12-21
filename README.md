@@ -51,6 +51,15 @@ make install   # builds dist/Headroom.app, copies it to /Applications and opens 
 
 Turn on **Open at login** in Headroom's settings to start it with your Mac.
 
+`make doctor` checks your Swift toolchain on its own. If the build stops with *Invalid manifest* and *Undefined symbols … PackageDescription.Package*, the Command Line Tools' compiler and package library don't match, which often happens after a macOS update. Reinstall them, then build again:
+
+```bash
+sudo rm -rf /Library/Developer/CommandLineTools
+xcode-select --install
+```
+
+Or, with Xcode installed, build with it instead: `sudo xcode-select --switch /Applications/Xcode.app`.
+
 ## Sign in
 
 If you use Claude Code, there's nothing to do.

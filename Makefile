@@ -1,9 +1,12 @@
-.PHONY: build test app run install clean
+.PHONY: doctor build test app run install clean
 
-build:
+doctor:
+	scripts/check-toolchain.sh
+
+build: doctor
 	swift build
 
-test:
+test: doctor
 	swift test
 
 app:
