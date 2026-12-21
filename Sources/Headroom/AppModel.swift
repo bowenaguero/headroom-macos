@@ -78,6 +78,17 @@ final class AppModel: ObservableObject {
         refresh()
     }
 
+    /// A model that shows a fixed reading and never checks, for snapshots.
+    private(set) var isPreview = false
+
+    init(preview result: UsageResult, history: History) {
+        isPreview = true
+        self.result = result
+        self.history = history
+        updatedAt = Date()
+        lastCheckAt = Date()
+    }
+
     // MARK: Checking
 
     /// Checks usage now.
@@ -121,6 +132,7 @@ final class AppModel: ObservableObject {
 
     /// Opening the menu refreshes a reading older than the normal pace.
     func menuOpened() {
+        guard !isPreview else { return }
         now = Date()
         scanLocal()
         guard !busy, error?.rateLimited != true else { return }

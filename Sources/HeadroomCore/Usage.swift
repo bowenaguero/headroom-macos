@@ -75,6 +75,12 @@ public struct ExtraUsage: Equatable, Sendable {
     public var used: Double
     public var limit: Double?
     public var currency: String
+
+    public init(used: Double, limit: Double?, currency: String = "USD") {
+        self.used = used
+        self.limit = limit
+        self.currency = currency
+    }
 }
 
 /// A parsed usage response.

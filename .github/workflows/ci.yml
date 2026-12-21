@@ -68,6 +68,19 @@ jobs:
           pgrep -x Headroom
           pkill -x Headroom
 
+      - name: Snapshots
+        # Renders the menu for fixed readings, for reviewing design changes.
+        run: |
+          swift build
+          HEADROOM_SNAPSHOT_DIR=snapshots .build/debug/Headroom
+          ls -l snapshots
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: snapshots
+          path: snapshots
+          if-no-files-found: error
+
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Headroom-macOS
