@@ -35,9 +35,9 @@ The macOS port of [Headroom](https://github.com/bowenaguero/headroom), the GNOME
 
 ## Install
 
-Download `Headroom-macOS.zip` from the [latest release](https://github.com/bowenaguero/headroom-macos/releases/latest), unzip it, and move **Headroom.app** to Applications.
+Download [Headroom-macOS.zip](https://github.com/bowenaguero/headroom-macos/releases/latest/download/Headroom-macOS.zip) from the [latest release](https://github.com/bowenaguero/headroom-macos/releases/latest), unzip it, and move **Headroom.app** to Applications.
 
-Releases are signed with a Developer ID and notarized by Apple once the signing secrets are set up (see [Releasing](#releasing)). A release marked *pre-release* is signed ad hoc instead: the first time you open it, right-click **Headroom.app** and choose **Open**, or on macOS 15 and later open it once, then click **Open Anyway** in **System Settings → Privacy & Security**.
+Releases are signed with a Developer ID and notarized by Apple once the signing secrets are set up (see [Releasing](#releasing)). Until then, releases are signed ad hoc, and their notes say so: the first time you open it, right-click **Headroom.app** and choose **Open**, or on macOS 15 and later open it once, then click **Open Anyway** in **System Settings → Privacy & Security**.
 
 ### From source
 
@@ -127,7 +127,7 @@ In the repository's settings:
 
 ### Signing and notarization
 
-Signing needs an [Apple Developer Program](https://developer.apple.com/programs/) membership and these secrets in the `release` environment. Without them, releases are signed ad hoc and published as pre-releases.
+Signing needs an [Apple Developer Program](https://developer.apple.com/programs/) membership and these secrets in the `release` environment. Without them, releases are signed ad hoc, with a note saying so at the top of the release notes.
 
 | Secret | What it is |
 |---|---|

@@ -20,7 +20,7 @@ name: Release
 #   NOTARY_KEY                  contents of an App Store Connect API key (.p8)
 #   NOTARY_KEY_ID               that key's ID
 #   NOTARY_ISSUER_ID            its issuer ID
-# Without them the app is signed ad hoc and published as a pre-release.
+# Without them the app is signed ad hoc, and the release notes say so.
 #
 # Optional repository secret RELEASE_PLEASE_TOKEN: a fine-grained token with
 # contents and pull requests read/write on this repository. Pull requests
@@ -159,8 +159,15 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --clobber
           draft="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)"
           if [ "$draft" = "true" ]; then
-            flags=(--draft=false --title "Headroom $VERSION")
-            if [ "$SIGNED" != "true" ]; then flags+=(--prerelease); fi
+            # Publish as a full release, never a pre-release: the README links
+            # to releases/latest, which skips pre-releases.
+            flags=(--draft=false --latest --title "Headroom $VERSION")
+            if [ "$SIGNED" != "true" ]; then
+              notes="$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body)"
+              flags+=(--notes "$(printf '%s\n\n%s' \
+                '> This build is signed ad hoc, not notarized. See the README for how to open it the first time.' \
+                "$notes")")
+            fi
             gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" "${flags[@]}"
           fi
           if [ "$SIGNED" != "true" ]; then
