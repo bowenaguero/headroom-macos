@@ -24,19 +24,26 @@ struct RingView: View {
                 .animation(.easeOut(duration: 0.6), value: fraction)
             if let marker {
                 GeometryReader { geo in
-                    let r = min(geo.size.width, geo.size.height) / 2
-                    let angle = Angle.degrees(360 * marker - 90)
-                    Path { p in
-                        let c = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
-                        let inner = r - lineWidth / 2 - 2
-                        let outer = r + lineWidth / 2 + 2
-                        p.move(to: CGPoint(x: c.x + inner * cos(angle.radians), y: c.y + inner * sin(angle.radians)))
-                        p.addLine(to: CGPoint(x: c.x + outer * cos(angle.radians), y: c.y + outer * sin(angle.radians)))
-                    }
-                    .stroke(Color.primary.opacity(0.55), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    tick(in: geo.size, at: marker)
+                        .stroke(Color.primary.opacity(0.55), style: StrokeStyle(lineWidth: 2, lineCap: .round))
                 }
             }
         }
+    }
+}
+
+extension RingView {
+    /// A short radial line across the ring at `marker` (0 to 1, clockwise from the top).
+    func tick(in size: CGSize, at marker: Double) -> Path {
+        let r = min(size.width, size.height) / 2
+        let radians = (360 * marker - 90) * Double.pi / 180
+        let c = CGPoint(x: size.width / 2, y: size.height / 2)
+        let inner = r - lineWidth / 2 - 2
+        let outer = r + lineWidth / 2 + 2
+        var p = Path()
+        p.move(to: CGPoint(x: c.x + inner * CGFloat(cos(radians)), y: c.y + inner * CGFloat(sin(radians))))
+        p.addLine(to: CGPoint(x: c.x + outer * CGFloat(cos(radians)), y: c.y + outer * CGFloat(sin(radians))))
+        return p
     }
 }
 
@@ -75,45 +82,47 @@ struct SparklineView: View {
     var color: Color
 
     var body: some View {
-        Canvas { ctx, size in
-            let w = size.width, h = size.height
-            let point = { (x: Double, y: Double) in CGPoint(x: x * w, y: h - y * h) }
+        Canvas { ctx, size in draw(&ctx, size: size) }
+    }
 
-            // Baseline and the 100% guide.
-            var guides = Path()
-            guides.move(to: CGPoint(x: 0, y: h - 0.5))
-            guides.addLine(to: CGPoint(x: w, y: h - 0.5))
-            guides.move(to: CGPoint(x: 0, y: 0.5))
-            guides.addLine(to: CGPoint(x: w, y: 0.5))
-            ctx.stroke(guides, with: .color(.primary.opacity(0.12)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+    private func draw(_ ctx: inout GraphicsContext, size: CGSize) {
+        let w = size.width, h = size.height
+        let point = { (x: Double, y: Double) in CGPoint(x: x * w, y: h - y * h) }
 
-            if let nowX {
-                var line = Path()
-                line.move(to: CGPoint(x: nowX * w, y: 0))
-                line.addLine(to: CGPoint(x: nowX * w, y: h))
-                ctx.stroke(line, with: .color(.primary.opacity(0.3)), lineWidth: 1)
-            }
+        // Baseline and the 100% guide.
+        var guides = Path()
+        guides.move(to: CGPoint(x: 0, y: h - 0.5))
+        guides.addLine(to: CGPoint(x: w, y: h - 0.5))
+        guides.move(to: CGPoint(x: 0, y: 0.5))
+        guides.addLine(to: CGPoint(x: w, y: 0.5))
+        ctx.stroke(guides, with: .color(.primary.opacity(0.12)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
 
-            for seg in segments where !seg.isEmpty {
-                var area = Path()
-                area.move(to: CGPoint(x: seg[0].x * w, y: h))
-                for p in seg { area.addLine(to: point(p.x, p.y)) }
-                area.addLine(to: CGPoint(x: seg[seg.count - 1].x * w, y: h))
-                area.closeSubpath()
-                ctx.fill(area, with: .color(color.opacity(0.18)))
+        if let nowX {
+            var line = Path()
+            line.move(to: CGPoint(x: nowX * w, y: 0))
+            line.addLine(to: CGPoint(x: nowX * w, y: h))
+            ctx.stroke(line, with: .color(.primary.opacity(0.3)), lineWidth: 1)
+        }
 
-                var line = Path()
-                line.move(to: point(seg[0].x, seg[0].y))
-                for p in seg.dropFirst() { line.addLine(to: point(p.x, p.y)) }
-                ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
-            }
+        for seg in segments where !seg.isEmpty {
+            var area = Path()
+            area.move(to: CGPoint(x: seg[0].x * w, y: h))
+            for p in seg { area.addLine(to: point(p.x, p.y)) }
+            area.addLine(to: CGPoint(x: seg[seg.count - 1].x * w, y: h))
+            area.closeSubpath()
+            ctx.fill(area, with: .color(color.opacity(0.18)))
 
-            if let projection, let last = segments.last?.last {
-                var dash = Path()
-                dash.move(to: point(last.x, last.y))
-                dash.addLine(to: point(projection.x, projection.y))
-                ctx.stroke(dash, with: .color(color.opacity(0.7)), style: StrokeStyle(lineWidth: 1.4, dash: [3, 3]))
-            }
+            var line = Path()
+            line.move(to: point(seg[0].x, seg[0].y))
+            for p in seg.dropFirst() { line.addLine(to: point(p.x, p.y)) }
+            ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+        }
+
+        if let projection, let last = segments.last?.last {
+            var dash = Path()
+            dash.move(to: point(last.x, last.y))
+            dash.addLine(to: point(projection.x, projection.y))
+            ctx.stroke(dash, with: .color(color.opacity(0.7)), style: StrokeStyle(lineWidth: 1.4, dash: [3, 3]))
         }
     }
 }

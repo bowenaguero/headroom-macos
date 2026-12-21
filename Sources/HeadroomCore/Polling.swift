@@ -85,6 +85,11 @@ public struct PollPlan: Equatable, Sendable {
     public enum Reason: String, Sendable { case near, active, steady, quiet, away, reset, error }
     public var seconds: Double
     public var reason: Reason
+
+    public init(seconds: Double, reason: Reason) {
+        self.seconds = seconds
+        self.reason = reason
+    }
 }
 
 /// How long to wait before the next check after a successful reading.

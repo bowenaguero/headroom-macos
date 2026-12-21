@@ -32,9 +32,9 @@ enum PanelMode: String, CaseIterable {
 
     var title: String {
         switch self {
-        case .iconAndPercent: "Ring and percentage"
-        case .percent: "Percentage only"
-        case .icon: "Ring only"
+        case .iconAndPercent: return "Ring and percentage"
+        case .percent: return "Percentage only"
+        case .icon: return "Ring only"
         }
     }
 }

@@ -137,7 +137,7 @@ struct MenuView: View {
                                 .frame(width: 7, height: 7)
                         }
                         Text(pace)
-                            .font(forecastLine ? .callout : .callout)
+                            .font(.callout)
                             .foregroundStyle(forecastLine ? .primary : .secondary)
                     }
                     .padding(.top, 2)
@@ -162,12 +162,7 @@ struct MenuView: View {
                 .foregroundStyle(.secondary)
         } else {
             let nowX = primary.resetsAt != nil ? elapsedFraction(primary.resetsAt, lengthHours: primary.hours, now: now) : 1
-            let projection: (x: Double, y: Double)? = {
-                guard let rate, rate > 0, let resetsAt = primary.resetsAt, primary.percent < 100, let nowX else { return nil }
-                let remainingH = resetsAt.timeIntervalSince(now) / 3600
-                let h = min(remainingH, (100 - primary.percent) / rate)
-                return (min(1, nowX + h / primary.hours), min(1, (primary.percent + rate * h) / 100))
-            }()
+            let projection = Self.projection(primary, rate: rate, nowX: nowX, now: now)
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text(primary.kind == .session ? "This session" : "This week")
@@ -181,6 +176,14 @@ struct MenuView: View {
                     .frame(height: 52)
             }
         }
+    }
+
+    /// Where the dashed line ends: the reset, or hitting the limit if sooner.
+    static func projection(_ primary: PrimaryWindow, rate: Double?, nowX: Double?, now: Date) -> (x: Double, y: Double)? {
+        guard let rate, rate > 0, let resetsAt = primary.resetsAt, primary.percent < 100, let nowX else { return nil }
+        let remainingH = resetsAt.timeIntervalSince(now) / 3600
+        let h = min(remainingH, (100 - primary.percent) / rate)
+        return (min(1, nowX + h / primary.hours), min(1, (primary.percent + rate * h) / 100))
     }
 
     // MARK: Weekly limits and extra usage
@@ -299,12 +302,15 @@ struct MessageView: View {
     @EnvironmentObject var model: AppModel
     var message: MenuMessage
 
-    var body: some View {
-        let color: Color = switch message.tone {
-        case .accent: Theme.accent
-        case .warn: Theme.warn
-        case .neutral: .secondary
+    private var color: Color {
+        switch message.tone {
+        case .accent: return Theme.accent
+        case .warn: return Theme.warn
+        case .neutral: return .secondary
         }
+    }
+
+    var body: some View {
         VStack(spacing: 8) {
             Image(systemName: message.symbol)
                 .font(.system(size: 20))
@@ -339,42 +345,25 @@ struct SettingsButton: View {
     var label: String?
 
     var body: some View {
-        if #available(macOS 14, *) {
-            SettingsLink {
-                content
-            }
-            .buttonStyle(label == nil ? AnyPrimitiveButtonStyle(.borderless) : AnyPrimitiveButtonStyle(.automatic))
-            .simultaneousGesture(TapGesture().onEnded { NSApp.activate(ignoringOtherApps: true) })
+        if let label {
+            link { Text(label) }
         } else {
-            Button {
-                NSApp.activate(ignoringOtherApps: true)
-                NSApp.sendAction(Selector(("showPreferencesWindow:")), to: nil, from: nil)
-            } label: {
-                content
-            }
-            .buttonStyle(label == nil ? AnyPrimitiveButtonStyle(.borderless) : AnyPrimitiveButtonStyle(.automatic))
+            link { Image(systemName: "gearshape") }
+                .buttonStyle(.borderless)
+                .help("Settings")
         }
     }
 
     @ViewBuilder
-    private var content: some View {
-        if let label {
-            Text(label)
+    private func link<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        if #available(macOS 14, *) {
+            SettingsLink(label: content)
+                .simultaneousGesture(TapGesture().onEnded { NSApp.activate(ignoringOtherApps: true) })
         } else {
-            Image(systemName: "gearshape").help("Settings")
+            Button(action: {
+                NSApp.activate(ignoringOtherApps: true)
+                NSApp.sendAction(Selector(("showPreferencesWindow:")), to: nil, from: nil)
+            }, label: content)
         }
-    }
-}
-
-/// Type-erases a button style so the two kinds of settings button can share code.
-struct AnyPrimitiveButtonStyle: PrimitiveButtonStyle {
-    private let make: (Configuration) -> AnyView
-
-    init<S: PrimitiveButtonStyle>(_ style: S) {
-        make = { AnyView(style.makeBody(configuration: $0)) }
-    }
-
-    func makeBody(configuration: Configuration) -> some View {
-        make(configuration)
     }
 }
