@@ -38,7 +38,7 @@ final class MonthlyLimitTests: XCTestCase {
 
         let choices = panelChoices(u, now: NOW)
         XCTAssertEqual(choices.map(\.key), ["monthly"])
-        XCTAssertEqual(choices.first?.tag, "Month")
+        XCTAssertEqual(choices.first?.tag, "")
     }
 
     func testSpendBlockAloneIsEnough() throws {
@@ -81,5 +81,24 @@ final class MonthlyLimitTests: XCTestCase {
         let f = try XCTUnwrap(forecast(window, lengthHours: 31 * 24, now: now))
         XCTAssertEqual(f.state, .hot)
         XCTAssertEqual(f.basis, .average)
+    }
+
+    func testMoneyHelpers() {
+        XCTAssertEqual(formatMoneyCompact(300), "$300")
+        XCTAssertEqual(formatMoneyCompact(18.02), "$18.02")
+        XCTAssertEqual(formatMoneyCompact(45, currency: "EUR"), "€45")
+
+        let extra = ExtraUsage(used: 18.02, limit: 300, currency: "USD")
+        let reset = parseISODate("2027-01-01T00:00:00Z")!
+        // 281.98 left over 11.5 days.
+        XCTAssertEqual(dailyBudget(extra, resetsAt: reset, now: NOW)!, 281.98 / 11.5, accuracy: 0.001)
+        // The last day counts as a whole day.
+        XCTAssertEqual(dailyBudget(extra, resetsAt: reset, now: reset.addingTimeInterval(-3600))!, 281.98, accuracy: 0.001)
+        XCTAssertNil(dailyBudget(ExtraUsage(used: 300, limit: 300, currency: "USD"), resetsAt: reset, now: NOW))
+
+        // 0.0583% an hour of $300 is $4.20 a day.
+        XCTAssertEqual(formatSpendRate(4.2 / 300 * 100 / 24, limit: 300), "+$4.20 a day lately")
+        XCTAssertEqual(formatSpendRate(0, limit: 300), "Idle lately")
+        XCTAssertEqual(formatSpendRate(nil, limit: 300), "")
     }
 }

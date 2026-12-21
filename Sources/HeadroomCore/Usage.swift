@@ -75,6 +75,12 @@ public struct ExtraUsage: Equatable, Sendable {
     public var used: Double
     public var limit: Double?
     public var currency: String
+
+    public init(used: Double, limit: Double?, currency: String = "USD") {
+        self.used = used
+        self.limit = limit
+        self.currency = currency
+    }
 }
 
 /// A parsed usage response.
@@ -316,6 +322,30 @@ public func formatMoney(_ amount: Double, currency: String = "USD") -> String {
     let n = String(format: "%.2f", amount)
     if let sym = symbols[currency] { return "\(sym)\(n)" }
     return "\(n) \(currency)"
+}
+
+/// Money without cents when they are zero: "$300", "$18.02".
+public func formatMoneyCompact(_ amount: Double, currency: String = "USD") -> String {
+    let full = formatMoney(amount, currency: currency)
+    return amount == amount.rounded() ? full.replacingOccurrences(of: ".00", with: "") : full
+}
+
+/// What is left of a spend limit per remaining day, to last until the reset.
+/// Nil once the limit is spent or the reset has passed.
+public func dailyBudget(_ extra: ExtraUsage, resetsAt: Date, now: Date = Date()) -> Double? {
+    guard let limit = extra.limit else { return nil }
+    let left = limit - extra.used
+    let days = resetsAt.timeIntervalSince(now) / 86400
+    guard left > 0, days > 0 else { return nil }
+    return left / max(1, days)
+}
+
+/// A burn rate in percent per hour as spend per day: "+$4.20 a day lately".
+public func formatSpendRate(_ ratePerHour: Double?, limit: Double, currency: String = "USD") -> String {
+    guard let ratePerHour else { return "" }
+    let perDay = ratePerHour * 24 / 100 * limit
+    if perDay < 0.005 { return "Idle lately" }
+    return "+\(formatMoney(perDay, currency: currency)) a day lately"
 }
 
 /// The parts of a Claude Code login that Headroom uses.

@@ -78,6 +78,17 @@ final class AppModel: ObservableObject {
         refresh()
     }
 
+    /// A model that shows a fixed reading and never checks, for snapshots.
+    private(set) var isPreview = false
+
+    init(preview result: UsageResult, history: History) {
+        isPreview = true
+        self.result = result
+        self.history = history
+        updatedAt = Date()
+        lastCheckAt = Date()
+    }
+
     // MARK: Checking
 
     /// Checks usage now.
@@ -121,6 +132,7 @@ final class AppModel: ObservableObject {
 
     /// Opening the menu refreshes a reading older than the normal pace.
     func menuOpened() {
+        guard !isPreview else { return }
         now = Date()
         scanLocal()
         guard !busy, error?.rateLimited != true else { return }
@@ -317,13 +329,21 @@ final class AppModel: ObservableObject {
         return samplesFor(history, key: p.historyKey, lengthHours: p.hours, now: now)
     }
 
-    var rate: Double? { burnRate(samples, now: now) }
+    /// The recent rate of climb. A month is measured over the last day, not
+    /// the last half hour, so one busy hour doesn't read as running out.
+    var rate: Double? {
+        primary?.kind == .monthly
+            ? burnRate(samples, now: now, spanMinutes: 24 * 60, minSpanMinutes: 6 * 60)
+            : burnRate(samples, now: now)
+    }
 
     /// Longest gap between readings that the chart bridges.
     var chartGapMs: Double {
         let base = prefs.refreshInterval
         let slowest = prefs.adaptiveRefresh ? slowestInterval(base: base) : base
-        return max(3 * base, 1.5 * slowest) * 1000
+        let gap = max(3 * base, 1.5 * slowest) * 1000
+        // Over a month, a night with the Mac asleep isn't a gap worth showing.
+        return primary?.kind == .monthly ? max(gap, 24 * 3600 * 1000) : gap
     }
 
     var message: MenuMessage? {

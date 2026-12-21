@@ -12,7 +12,8 @@ private let modelPrefix = "model:"
 public struct PanelChoice: Equatable, Sendable {
     public var key: String
     public var label: String
-    /// Short name drawn next to the percentage ("" for the session).
+    /// Short name drawn next to the percentage ("" for the session, and for
+    /// the monthly limit, which is the only limit on its plan).
     public var tag: String
     public var percent: Double
     public var resetsAt: Date?
@@ -24,7 +25,7 @@ public struct PanelChoice: Equatable, Sendable {
 public func panelChoices(_ usage: Usage?, includeModels: Bool = true, now: Date = Date()) -> [PanelChoice] {
     var choices: [PanelChoice] = []
     if let m = usage?.monthly(now: now), let r = m.resetsAt {
-        choices.append(PanelChoice(key: "monthly", label: "Monthly", tag: "Month", percent: m.percent, resetsAt: r, hours: monthHours(endingAt: r)))
+        choices.append(PanelChoice(key: "monthly", label: "Monthly", tag: "", percent: m.percent, resetsAt: r, hours: monthHours(endingAt: r)))
     }
     if let s = usage?.session {
         choices.append(PanelChoice(key: "session", label: "Session", tag: "", percent: s.percent, resetsAt: s.resetsAt, hours: sessionHours))
