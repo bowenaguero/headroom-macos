@@ -28,7 +28,7 @@ enum Snapshot {
         let monthElapsed = now.timeIntervalSince(monthStart) / 3600
         let scenes = [
             Scene(name: "monthly", usage: Usage(extra: ExtraUsage(used: 112.40, limit: 300, currency: "USD")),
-                  plan: "enterprise", climb: [0, 6, 11, 19, 24, 30, 37.47], historyKey: "monthly", spanHours: monthElapsed),
+                  plan: "enterprise", climb: [0, 5, 12, 17, 23, 31, 37.47], historyKey: "monthly", spanHours: monthElapsed),
             Scene(name: "monthly-hot", usage: Usage(extra: ExtraUsage(used: 246.10, limit: 300, currency: "USD")),
                   plan: "enterprise", climb: [0, 12, 25, 40, 58, 71, 82.03], historyKey: "monthly", spanHours: monthElapsed),
             Scene(name: "session", usage: Usage(session: UsageWindow(percent: 42, resetsAt: now.addingTimeInterval(2.3 * 3600)),
@@ -36,18 +36,17 @@ enum Snapshot {
                   plan: "max", climb: [0, 9, 16, 25, 33, 42], historyKey: "session", spanHours: 2.7),
         ]
         for scene in scenes {
-            // Readings spread over the window, then a few in the last half
-            // hour so there is a recent rate.
-            let last = scene.climb.last!
-            let steps = Double(scene.climb.count - 1)
-            var readings = scene.climb.dropLast().enumerated().map { i, p in
-                (now.addingTimeInterval(-scene.spanHours * 3600 * (1 - Double(i) / steps)), p)
-            }
-            let recent = scene.historyKey == "session" ? 1.5 : 0.08
-            readings += [(now.addingTimeInterval(-1500), last - 2 * recent), (now.addingTimeInterval(-750), last - recent), (now, last)]
+            // Readings every few minutes (or hours, over a month) along the
+            // climb, the way Headroom would have logged them.
             let resetsAt = primaryWindow(scene.usage, now: now)?.resetsAt
+            let count = 120
             var history = History()
-            for (t, p) in readings {
+            for i in 0...count {
+                let f = Double(i) / Double(count)
+                let x = f * Double(scene.climb.count - 1)
+                let lo = Int(x.rounded(.down)), hi = min(lo + 1, scene.climb.count - 1)
+                let p = scene.climb[lo] + (scene.climb[hi] - scene.climb[lo]) * (x - Double(lo))
+                let t = now.addingTimeInterval(-scene.spanHours * 3600 * (1 - f))
                 history = recordSample(history, key: scene.historyKey, window: UsageWindow(percent: p, resetsAt: resetsAt),
                                        lengthHours: 31 * 24, now: t).history
             }
