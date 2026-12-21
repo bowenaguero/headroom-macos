@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/bowenaguero/headroom-macos/compare/v0.2.0...v0.3.0) (2026-12-21)
+
+
+### Features
+
+* give the monthly limit its own layout in the menu ([#9](https://github.com/bowenaguero/headroom-macos/issues/9)) ([22b99c2](https://github.com/bowenaguero/headroom-macos/commit/22b99c2b4d1ceb3e226fa724b2498a48e1f24985))
+
 ## [0.2.0](https://github.com/bowenaguero/headroom-macos/compare/v0.1.1...v0.2.0) (2026-12-21)
 
 
