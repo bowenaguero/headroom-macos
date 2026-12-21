@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo.svg" alt="" width="104" height="104">
+<img src="docs/icon.png" alt="" width="128" height="128">
 
 # Headroom for macOS
 
@@ -25,6 +25,7 @@ The macOS port of [Headroom](https://github.com/bowenaguero/headroom), the GNOME
 - **Alerts** at 75%, 90% and 95% (or your own thresholds), and a *fresh again* alert when a limit you'd pushed resets.
 - **Claude Code usage by project:** tokens and an estimated cost for today or the last 7 days, read from Claude Code's logs on your Mac.
 - **Adaptive refresh:** checks more often near a limit or while usage climbs, less often when nothing changes or you're away, and right after a window resets.
+- **A keyboard shortcut** of your choice, such as ⌃⌥U, opens the menu from anywhere.
 - **Zero-setup sign-in** with your Claude Code login, or a claude.ai session key kept in your Keychain.
 
 ## Requirements
@@ -34,9 +35,9 @@ The macOS port of [Headroom](https://github.com/bowenaguero/headroom), the GNOME
 
 ## Install
 
-Download `Headroom-macOS.zip` from the latest release (or the **Headroom-macOS** artifact of a CI run), unzip it, and move **Headroom.app** to Applications.
+Download `Headroom-macOS.zip` from the [latest release](https://github.com/bowenaguero/headroom-macos/releases/latest), unzip it, and move **Headroom.app** to Applications.
 
-Builds are signed ad hoc for now, not notarized, so the first time you open it, right-click **Headroom.app** and choose **Open**, then **Open** again. On macOS 15 and later, open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+Releases are signed with a Developer ID and notarized by Apple once the signing secrets are set up (see [Releasing](#releasing)). A release marked *pre-release* is signed ad hoc instead: the first time you open it, right-click **Headroom.app** and choose **Open**, or on macOS 15 and later open it once, then click **Open Anyway** in **System Settings → Privacy & Security**.
 
 ### From source
 
@@ -68,7 +69,7 @@ To use a session key, sign in at claude.ai in your browser, open the developer t
 ## Differences from the GNOME version
 
 - **Scrolling over the icon** to switch limits and **middle-click to refresh** aren't available: macOS menu bar items don't get those events in SwiftUI. Pick the limit in **Settings → General**, and use the refresh button in the menu.
-- **The keyboard shortcut** to open the menu isn't there yet.
+- **The keyboard shortcut** is set in **Settings → General → Open the menu**. Click the button, then press the keys; it needs ⌘, ⌃ or ⌥ (or a function key). macOS SwiftUI has no API to open a menu bar window, so Headroom clicks its own menu bar item.
 - Settings live in the app's preferences (`defaults read io.github.bowenaguero.headroom`) rather than GSettings, and the history file is `~/Library/Application Support/Headroom/history.json`.
 
 ## Privacy
@@ -93,6 +94,25 @@ scripts/bundle.sh       builds and signs Headroom.app
 ```
 
 HeadroomCore mirrors the GNOME extension's `lib/` modules one to one, so a change to how the usage API is read can be ported across by file.
+
+## Releasing
+
+1. Bump `VERSION`, add a `## <version>` section to `CHANGELOG.md`, and merge.
+2. Tag the merge commit and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
+
+The [Release workflow](.github/workflows/release.yml) tests, builds a universal app, signs and notarizes it, and publishes a GitHub release with the zip and its SHA-256.
+
+Signing and notarizing need an [Apple Developer Program](https://developer.apple.com/programs/) membership and these repository secrets (**Settings → Secrets and variables → Actions**). Without them, releases are signed ad hoc and published as pre-releases.
+
+| Secret | What it is |
+|---|---|
+| `MACOS_CERTIFICATE` | A *Developer ID Application* certificate and its private key, exported from Keychain Access as a .p12, then `base64 -i cert.p12 \| pbcopy` |
+| `MACOS_CERTIFICATE_PASSWORD` | The password you gave the .p12 |
+| `NOTARY_KEY` | The contents of an App Store Connect API key (.p8), from **App Store Connect → Users and Access → Integrations**, with the Developer role |
+| `NOTARY_KEY_ID` | That key's ID |
+| `NOTARY_ISSUER_ID` | The issuer ID shown on the same page |
+
+The app icon is drawn from `Resources/icon/AppIcon.svg`; after changing it, run `scripts/make-icon.py` (needs `pip install cairosvg`) and commit the new `Resources/AppIcon.icns`.
 
 ## License
 

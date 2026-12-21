@@ -64,6 +64,8 @@ final class AppModel: ObservableObject {
     init() {
         history = History.parse(try? Data(contentsOf: Self.historyURL))
         watchSystem()
+        HotKeyCenter.shared.action = { Task { @MainActor in MenuBarToggle.toggle() } }
+        HotKeyCenter.shared.register(prefs.toggleMenuShortcut)
         if canNotify && prefs.notificationsEnabled {
             UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
         }

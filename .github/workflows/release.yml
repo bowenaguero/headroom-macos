@@ -1,0 +1,114 @@
+name: Release
+
+# Push a tag like v0.2.0 (matching VERSION) to publish a release. With the
+# signing secrets set, the app is signed with your Developer ID and
+# notarized; without them it is signed ad hoc and published as a pre-release.
+#
+# Secrets (Settings → Secrets and variables → Actions):
+#   MACOS_CERTIFICATE           base64 of a Developer ID Application .p12
+#   MACOS_CERTIFICATE_PASSWORD  the .p12's password
+#   NOTARY_KEY                  contents of an App Store Connect API key (.p8)
+#   NOTARY_KEY_ID               that key's ID
+#   NOTARY_ISSUER_ID            its issuer ID
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, notarize and publish
+    runs-on: macos-15
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      SIGNED: ${{ secrets.MACOS_CERTIFICATE != '' && secrets.NOTARY_KEY != '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Check the tag matches VERSION
+        run: |
+          version="$(cat VERSION)"
+          if [ "$TAG" != "v$version" ]; then
+            echo "::error::Tag $TAG does not match VERSION ($version)"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - name: Test
+        run: swift test
+
+      - name: Import the signing certificate
+        if: env.SIGNED == 'true'
+        env:
+          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
+          MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          password="$(uuidgen)"
+          printf '%s' "$MACOS_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security import "$RUNNER_TEMP/cert.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
+          # Put the new keychain first in the search list, keeping the others.
+          existing=()
+          while IFS= read -r k; do existing+=("$(echo "$k" | tr -d '" ')"); done < <(security list-keychains -d user)
+          security list-keychains -d user -s "$keychain" "${existing[@]}"
+          rm "$RUNNER_TEMP/cert.p12"
+          identity="$(security find-identity -v -p codesigning "$keychain" | awk -F'"' '/Developer ID Application/ {print $2; exit}')"
+          if [ -z "$identity" ]; then
+            echo "::error::No Developer ID Application identity in MACOS_CERTIFICATE"
+            exit 1
+          fi
+          echo "CODESIGN_IDENTITY=$identity" >> "$GITHUB_ENV"
+
+      - name: Build the app
+        run: scripts/bundle.sh
+
+      - name: Notarize
+        if: env.SIGNED == 'true'
+        env:
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: scripts/notarize.sh
+
+      - name: Release notes
+        run: |
+          # The CHANGELOG section for this version, without its heading.
+          awk -v v="$VERSION" '
+            /^## / { if (found) exit; if (index($0, "## " v) == 1) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > dist/notes.md
+          if [ "$SIGNED" != "true" ]; then
+            {
+              echo
+              echo "> [!WARNING]"
+              echo "> This build is signed ad hoc, not notarized. The first time, right-click Headroom.app and choose **Open**, or allow it in System Settings → Privacy & Security."
+            } >> dist/notes.md
+          fi
+          (cd dist && shasum -a 256 Headroom-macOS.zip > Headroom-macOS.zip.sha256)
+          cat dist/notes.md dist/Headroom-macOS.zip.sha256
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flags=()
+          if [ "$SIGNED" != "true" ]; then flags+=(--prerelease); fi
+          gh release create "$TAG" dist/Headroom-macOS.zip dist/Headroom-macOS.zip.sha256 \
+            --repo "$GITHUB_REPOSITORY" --title "Headroom $VERSION" --notes-file dist/notes.md ${flags[@]+"${flags[@]}"}

@@ -23,6 +23,7 @@ enum PrefKey {
     static let notifyReset = "notifyReset"
     static let localAnalytics = "localAnalytics"
     static let localAnalyticsRange = "localAnalyticsRange"
+    static let toggleMenuShortcut = "toggleMenuShortcut"
 }
 
 enum PanelMode: String, CaseIterable {
@@ -63,6 +64,7 @@ final class Preferences: UsageClientSettings, @unchecked Sendable {
             PrefKey.notifyReset: true,
             PrefKey.localAnalytics: true,
             PrefKey.localAnalyticsRange: LocalRange.today.rawValue,
+            PrefKey.toggleMenuShortcut: "",
         ])
     }
 
@@ -100,6 +102,8 @@ final class Preferences: UsageClientSettings, @unchecked Sendable {
         get { LocalRange(rawValue: defaults.string(forKey: PrefKey.localAnalyticsRange) ?? "") ?? .today }
         set { defaults.set(newValue.rawValue, forKey: PrefKey.localAnalyticsRange) }
     }
+
+    var toggleMenuShortcut: Shortcut? { Shortcut(serialized: defaults.string(forKey: PrefKey.toggleMenuShortcut) ?? "") }
 
     var thresholds: [Int] { Preferences.parseThresholds(defaults.string(forKey: PrefKey.notifyThresholds) ?? "") }
 
