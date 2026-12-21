@@ -1,0 +1,99 @@
+<div align="center">
+
+<img src="docs/logo.svg" alt="" width="104" height="104">
+
+# Headroom for macOS
+
+**Your Claude usage limits, always one glance away in the menu bar.**
+
+See how much of your session and weekly limits you have left, when they reset,<br>
+and get a heads-up before you run out.
+
+[![CI](https://github.com/bowenaguero/headroom-macos/actions/workflows/ci.yml/badge.svg)](https://github.com/bowenaguero/headroom-macos/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2ec27e)](LICENSE)
+
+</div>
+
+The macOS port of [Headroom](https://github.com/bowenaguero/headroom), the GNOME Shell extension. Same features, same rules, as a native SwiftUI menu bar app.
+
+## Features
+
+- **A ring in the menu bar** for your current session (or the weekly limit on plans without a 5-hour window), filling and turning amber, orange and red as it climbs. Pick any limit to show, including a per-model one.
+- **Every limit in one menu:** a large ring for the session, then bars for the weekly limit, each per-model weekly limit, and extra usage spend this month, each with a tick showing how far through the window you are.
+- **Pace forecast:** *Runs out in ~55m at your current pace*, or *On pace to last*, from how fast you've used Claude over the last half hour.
+- **Usage history:** a chart of the current session or week, with your recent rate and a dashed line showing where it's heading. Readings stay on your Mac.
+- **Alerts** at 75%, 90% and 95% (or your own thresholds), and a *fresh again* alert when a limit you'd pushed resets.
+- **Claude Code usage by project:** tokens and an estimated cost for today or the last 7 days, read from Claude Code's logs on your Mac.
+- **Adaptive refresh:** checks more often near a limit or while usage climbs, less often when nothing changes or you're away, and right after a window resets.
+- **Zero-setup sign-in** with your Claude Code login, or a claude.ai session key kept in your Keychain.
+
+## Requirements
+
+- macOS 13 Ventura or later, on Apple silicon or Intel
+- A Claude plan with usage limits, such as Pro or Max, signed in through Claude Code or claude.ai
+
+## Install
+
+Download `Headroom-macOS.zip` from the latest release (or the **Headroom-macOS** artifact of a CI run), unzip it, and move **Headroom.app** to Applications.
+
+Builds are signed ad hoc for now, not notarized, so the first time you open it, right-click **Headroom.app** and choose **Open**, then **Open** again. On macOS 15 and later, open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**.
+
+### From source
+
+You need Xcode 15 or later (or its command line tools).
+
+```bash
+git clone https://github.com/bowenaguero/headroom-macos.git
+cd headroom-macos
+make install   # builds dist/Headroom.app, copies it to /Applications and opens it
+```
+
+Turn on **Open at login** in Headroom's settings to start it with your Mac.
+
+## Sign in
+
+If you use Claude Code, there's nothing to do.
+
+| You have | What to do |
+|---|---|
+| **Claude Code**, logged in | Nothing. Headroom reads your login from the Keychain, where Claude Code keeps it on macOS. |
+| **A claude.ai account** | Paste your session key in **Settings → Account**. |
+
+The first time Headroom reads your Claude Code login, macOS asks whether Headroom may use the *Claude Code-credentials* Keychain item. Choose **Always Allow** so it doesn't ask again. Headroom only reads the token; it never refreshes or rewrites it. When it expires, run `claude` once in a terminal.
+
+If your Claude Code config lives somewhere other than `~/.claude`, set the folder in **Settings → Account**. Headroom then reads `.credentials.json` from that folder instead of the Keychain.
+
+To use a session key, sign in at claude.ai in your browser, open the developer tools, copy the value of the `sessionKey` cookie (it starts with `sk-ant-`), and paste it in **Settings → Account**. It goes straight into your Keychain. Treat it like a password.
+
+## Differences from the GNOME version
+
+- **Scrolling over the icon** to switch limits and **middle-click to refresh** aren't available: macOS menu bar items don't get those events in SwiftUI. Pick the limit in **Settings → General**, and use the refresh button in the menu.
+- **The keyboard shortcut** to open the menu isn't there yet.
+- Settings live in the app's preferences (`defaults read io.github.bowenaguero.headroom`) rather than GSettings, and the history file is `~/Library/Application Support/Headroom/history.json`.
+
+## Privacy
+
+- Headroom connects only to Anthropic (`api.anthropic.com` and `claude.ai`), over HTTPS, and only to read your usage. No telemetry, no analytics.
+- Claude Code usage is read from the session logs in `~/.claude/projects`, in place. Only token counts, model names, times and project folder names are kept, in memory.
+- Usage history (percentages and times only) never leaves your Mac. Delete the file to clear it.
+
+## Development
+
+```bash
+swift test     # unit tests for HeadroomCore (also run on Linux)
+swift run      # run the app unbundled (notifications need the bundle)
+make app       # build dist/Headroom.app and dist/Headroom-macOS.zip
+```
+
+```
+Sources/HeadroomCore/   parsing, pace forecast, polling, history, Claude Code logs, HTTP client (Foundation only)
+Sources/Headroom/       the SwiftUI menu bar app: menu, settings, Keychain, notifications
+Tests/                  XCTest, ported from the GNOME extension's tests
+scripts/bundle.sh       builds and signs Headroom.app
+```
+
+HeadroomCore mirrors the GNOME extension's `lib/` modules one to one, so a change to how the usage API is read can be ported across by file.
+
+## License
+
+MIT. Claude is a trademark of Anthropic PBC. Headroom is not affiliated with, endorsed by, or sponsored by Anthropic.
