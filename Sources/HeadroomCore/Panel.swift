@@ -19,9 +19,13 @@ public struct PanelChoice: Equatable, Sendable {
     public var hours: Double
 }
 
-/// The limits the menu bar can show, in order: session, weekly, then each model.
-public func panelChoices(_ usage: Usage?, includeModels: Bool = true) -> [PanelChoice] {
+/// The limits the menu bar can show, in order: session, weekly, then each
+/// model, or the monthly spend limit on a plan that has only that.
+public func panelChoices(_ usage: Usage?, includeModels: Bool = true, now: Date = Date()) -> [PanelChoice] {
     var choices: [PanelChoice] = []
+    if let m = usage?.monthly(now: now), let r = m.resetsAt {
+        choices.append(PanelChoice(key: "monthly", label: "Monthly", tag: "Month", percent: m.percent, resetsAt: r, hours: monthHours(endingAt: r)))
+    }
     if let s = usage?.session {
         choices.append(PanelChoice(key: "session", label: "Session", tag: "", percent: s.percent, resetsAt: s.resetsAt, hours: sessionHours))
     }
@@ -38,7 +42,7 @@ public func panelChoices(_ usage: Usage?, includeModels: Bool = true) -> [PanelC
 
 /// Every `panelLimit` value with a name, for the settings.
 public func panelLimitOptions() -> [(value: String, title: String)] {
-    [(autoPanelLimit, "Automatic"), ("session", "Session"), ("weekly", "Weekly")] +
+    [(autoPanelLimit, "Automatic"), ("session", "Session"), ("weekly", "Weekly"), ("monthly", "Monthly spend")] +
         models.map { (modelPrefix + $0.key, "\($0.label) weekly") }
 }
 

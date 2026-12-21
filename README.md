@@ -18,10 +18,10 @@ The macOS port of [Headroom](https://github.com/bowenaguero/headroom), the GNOME
 
 ## Features
 
-- **A ring in the menu bar** for your current session (or the weekly limit on plans without a 5-hour window), filling and turning amber, orange and red as it climbs. Pick any limit to show, including a per-model one.
+- **A ring in the menu bar** for your current session (or the weekly limit on plans without a 5-hour window, or the monthly spend limit on plans like Claude Enterprise that have only that), filling and turning amber, orange and red as it climbs. Pick any limit to show, including a per-model one.
 - **Every limit in one menu:** a large ring for the session, then bars for the weekly limit, each per-model weekly limit, and extra usage spend this month, each with a tick showing how far through the window you are.
 - **Pace forecast:** *Runs out in ~55m at your current pace*, or *On pace to last*, from how fast you've used Claude over the last half hour.
-- **Usage history:** a chart of the current session or week, with your recent rate and a dashed line showing where it's heading. Readings stay on your Mac.
+- **Usage history:** a chart of the current session, week or month, with your recent rate and a dashed line showing where it's heading. Readings stay on your Mac.
 - **Alerts** at 75%, 90% and 95% (or your own thresholds), and a *fresh again* alert when a limit you'd pushed resets.
 - **Claude Code usage by project:** tokens and an estimated cost for today or the last 7 days, read from Claude Code's logs on your Mac.
 - **Adaptive refresh:** checks more often near a limit or while usage climbs, less often when nothing changes or you're away, and right after a window resets.

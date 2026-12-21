@@ -118,7 +118,7 @@ struct MenuView: View {
             .frame(width: 92, height: 92)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(primary.kind == .session ? "CURRENT SESSION" : "THIS WEEK")
+                Text(primary.kind == .session ? "CURRENT SESSION" : primary.kind == .weekly ? "THIS WEEK" : "THIS MONTH")
                     .font(.system(size: 10, weight: .semibold))
                     .tracking(0.6)
                     .foregroundStyle(.secondary)
@@ -128,6 +128,11 @@ struct MenuView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if !detail.isEmpty {
                     Text(detail).font(.callout).foregroundStyle(.secondary)
+                }
+                if primary.kind == .monthly, let extra = model.usage?.extra, let limit = extra.limit {
+                    Text("\(formatMoney(extra.used, currency: extra.currency)) of \(formatMoney(limit, currency: extra.currency)) spent")
+                        .font(.callout.monospacedDigit())
+                        .foregroundStyle(.secondary)
                 }
                 if !pace.isEmpty {
                     HStack(spacing: 6) {
@@ -165,7 +170,7 @@ struct MenuView: View {
             let projection = Self.projection(primary, rate: rate, nowX: nowX, now: now)
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
-                    Text(primary.kind == .session ? "This session" : "This week")
+                    Text(primary.kind == .session ? "This session" : primary.kind == .weekly ? "This week" : "This month")
                     Spacer()
                     Text(formatRate(rate, unit: primary.kind == .session ? "hour" : "day"))
                 }
@@ -211,7 +216,8 @@ struct MenuView: View {
                     }
                 }
             }
-            if let extra = usage.extra {
+            // On a monthly-only plan the hero already shows this spend.
+            if let extra = usage.extra, primary.kind != .monthly {
                 let pct = extra.limit.map { extra.used / $0 * 100 } ?? 0
                 VStack(alignment: .leading, spacing: 10) {
                     SectionTitle(text: "Extra usage")

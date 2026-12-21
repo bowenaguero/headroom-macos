@@ -52,9 +52,11 @@ enum Theme {
 func formatClock(_ date: Date?, now: Date = Date()) -> String {
     guard let date else { return "" }
     let time = DateFormatter.localizedString(from: date, dateStyle: .none, timeStyle: .short)
-    if date.timeIntervalSince(now) / 3600 > 20 {
+    let hours = date.timeIntervalSince(now) / 3600
+    if hours > 20 {
         let f = DateFormatter()
-        f.setLocalizedDateFormatFromTemplate("EEE")
+        // A weekday is enough within the week; further out, name the date.
+        f.setLocalizedDateFormatFromTemplate(hours > 6 * 24 ? "EEE MMM d" : "EEE")
         return "\(f.string(from: date)) \(time)"
     }
     return time

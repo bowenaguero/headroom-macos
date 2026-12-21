@@ -29,6 +29,26 @@ public let models: [(key: String, label: String)] = modelAliases.map { ($0.key, 
 public let sessionHours: Double = 5
 public let weekHours: Double = 7 * 24
 
+private let utc: Calendar = {
+    var c = Calendar(identifier: .gregorian)
+    c.timeZone = TimeZone(identifier: "UTC")!
+    return c
+}()
+
+/// The start of the next calendar month in UTC, when a monthly spend limit
+/// resets. The usage response carries no reset time for it, and claude.ai
+/// shows the reset at midnight UTC on the 1st.
+public func nextMonthStart(after now: Date = Date()) -> Date {
+    let start = utc.date(from: utc.dateComponents([.year, .month], from: now))!
+    return utc.date(byAdding: .month, value: 1, to: start)!
+}
+
+/// Length in hours of the month that ends at `resetsAt`.
+public func monthHours(endingAt resetsAt: Date) -> Double {
+    let start = utc.date(byAdding: .month, value: -1, to: resetsAt)!
+    return resetsAt.timeIntervalSince(start) / 3600
+}
+
 /// One usage window, such as the 5-hour session.
 public struct UsageWindow: Equatable, Sendable {
     public var percent: Double
@@ -63,6 +83,14 @@ public struct Usage: Equatable, Sendable {
     public var weekly: UsageWindow?
     public var models: [ModelWindow]
     public var extra: ExtraUsage?
+
+    /// The monthly spend limit, for plans whose only limit it is, such as a
+    /// Claude Enterprise seat with a monthly cap. Nil when the plan has a
+    /// session or weekly window: there the spend is extra usage on top.
+    public func monthly(now: Date = Date()) -> UsageWindow? {
+        guard session == nil, weekly == nil, let extra, let limit = extra.limit, limit > 0 else { return nil }
+        return UsageWindow(percent: extra.used / limit * 100, resetsAt: nextMonthStart(after: now))
+    }
 
     public init(session: UsageWindow? = nil, weekly: UsageWindow? = nil, models: [ModelWindow] = [], extra: ExtraUsage? = nil) {
         self.session = session
@@ -182,7 +210,22 @@ public func parseUsage(_ json: Any?) throws -> Usage {
         session: parseWindow(json["five_hour"]),
         weekly: parseWindow(json["seven_day"]),
         models: modelAliases.compactMap { byKey[$0.key] },
-        extra: parseExtraUsage(json["extra_usage"]))
+        extra: parseExtraUsage(json["extra_usage"]) ?? parseSpend(json["spend"]))
+}
+
+/// Parses the newer `spend` block, whose amounts are minor units with an
+/// exponent: {"used": {"amount_minor": 1802, "exponent": 2, "currency": "USD"}, ...}.
+public func parseSpend(_ value: Any?) -> ExtraUsage? {
+    guard let obj = value as? JSON, obj["enabled"] as? Bool != false else { return nil }
+    func money(_ v: Any?) -> (amount: Double, currency: String?)? {
+        guard let m = v as? JSON, let minor = number(m["amount_minor"]) else { return nil }
+        let exponent = number(m["exponent"]) ?? 2
+        return (minor / pow(10, exponent), m["currency"] as? String)
+    }
+    guard let used = money(obj["used"]) else { return nil }
+    let limit = money(obj["limit"])
+    let currency = [used.currency, limit?.currency].compactMap { $0 }.first { !$0.isEmpty } ?? "USD"
+    return ExtraUsage(used: used.amount, limit: limit.flatMap { $0.amount > 0 ? $0.amount : nil }, currency: currency)
 }
 
 /// Parses extra usage. Amounts arrive in cents and come back in major units.
@@ -203,21 +246,26 @@ private func number(_ value: Any?) -> Double? {
     return nil
 }
 
-/// The window the menu leads with: the session, else the week.
+/// The window the menu leads with: the session, else the week, else the
+/// monthly spend limit.
 public struct PrimaryWindow: Equatable, Sendable {
-    public enum Kind: Sendable { case session, weekly }
+    public enum Kind: String, Sendable { case session, weekly, monthly }
     public var kind: Kind
     public var percent: Double
     public var resetsAt: Date?
+    /// Window length in hours.
+    public var hours: Double
 
     public var window: UsageWindow { UsageWindow(percent: percent, resetsAt: resetsAt) }
-    public var hours: Double { kind == .session ? sessionHours : weekHours }
-    public var historyKey: String { kind == .session ? "session" : "weekly" }
+    public var historyKey: String { kind.rawValue }
 }
 
-public func primaryWindow(_ usage: Usage?) -> PrimaryWindow? {
-    if let s = usage?.session { return PrimaryWindow(kind: .session, percent: s.percent, resetsAt: s.resetsAt) }
-    if let w = usage?.weekly { return PrimaryWindow(kind: .weekly, percent: w.percent, resetsAt: w.resetsAt) }
+public func primaryWindow(_ usage: Usage?, now: Date = Date()) -> PrimaryWindow? {
+    if let s = usage?.session { return PrimaryWindow(kind: .session, percent: s.percent, resetsAt: s.resetsAt, hours: sessionHours) }
+    if let w = usage?.weekly { return PrimaryWindow(kind: .weekly, percent: w.percent, resetsAt: w.resetsAt, hours: weekHours) }
+    if let m = usage?.monthly(now: now), let r = m.resetsAt {
+        return PrimaryWindow(kind: .monthly, percent: m.percent, resetsAt: r, hours: monthHours(endingAt: r))
+    }
     return nil
 }
 
