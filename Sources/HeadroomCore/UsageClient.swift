@@ -52,6 +52,12 @@ public struct UsageResult: Equatable, Sendable {
     /// "Claude Code" or "claude.ai".
     public var source: String
     public var plan: String?
+
+    public init(usage: Usage, source: String, plan: String? = nil) {
+        self.usage = usage
+        self.source = source
+        self.plan = plan
+    }
 }
 
 /// Settings the client reads, and the organization id it remembers.
