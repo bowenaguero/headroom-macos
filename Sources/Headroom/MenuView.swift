@@ -100,6 +100,21 @@ struct MenuView: View {
             pace = [resetIn, resetAt].filter { !$0.isEmpty }.joined(separator: " · ")
             if colors { headlineColor = Theme.fill(max(75, primary.percent), colors: true) }
         }
+        // A monthly limit is money: lead with what's left, and name the reset
+        // by its date, since a countdown in days says little.
+        if primary.kind == .monthly, let extra = model.usage?.extra, let limit = extra.limit, let resetsAt = primary.resetsAt {
+            let left = formatMoneyCompact(max(0, limit - extra.used), currency: extra.currency)
+            let resets = "resets \(formatResetDate(resetsAt))"
+            let total = "of \(formatMoneyCompact(limit, currency: extra.currency))"
+            if state == .limited {
+                detail = "Resets \(formatResetDate(resetsAt))"
+            } else if !runsOut.isEmpty {
+                pace = "\(left) left · \(resets)"
+            } else {
+                headline = "\(left) left"
+                detail = "\(total) · \(resets)"
+            }
+        }
         let forecastLine = state == .cool || state == .steady
         let shown = showRemaining ? max(0, 100 - primary.percent) : primary.percent
 
@@ -128,11 +143,6 @@ struct MenuView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if !detail.isEmpty {
                     Text(detail).font(.callout).foregroundStyle(.secondary)
-                }
-                if primary.kind == .monthly, let extra = model.usage?.extra, let limit = extra.limit {
-                    Text("\(formatMoney(extra.used, currency: extra.currency)) of \(formatMoney(limit, currency: extra.currency)) spent")
-                        .font(.callout.monospacedDigit())
-                        .foregroundStyle(.secondary)
                 }
                 if !pace.isEmpty {
                     HStack(spacing: 6) {
@@ -172,7 +182,11 @@ struct MenuView: View {
                 HStack {
                     Text(primary.kind == .session ? "This session" : primary.kind == .weekly ? "This week" : "This month")
                     Spacer()
-                    Text(formatRate(rate, unit: primary.kind == .session ? "hour" : "day"))
+                    if primary.kind == .monthly, let extra = model.usage?.extra, let limit = extra.limit {
+                        Text(formatSpendRate(rate, limit: limit, currency: extra.currency))
+                    } else {
+                        Text(formatRate(rate, unit: primary.kind == .session ? "hour" : "day"))
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -216,8 +230,22 @@ struct MenuView: View {
                     }
                 }
             }
-            // On a monthly-only plan the hero already shows this spend.
-            if let extra = usage.extra, primary.kind != .monthly {
+            if let extra = usage.extra, let limit = extra.limit, primary.kind == .monthly, let resetsAt = primary.resetsAt {
+                // The month in detail, laid out like the weekly limits.
+                VStack(alignment: .leading, spacing: 10) {
+                    SectionTitle(text: "Monthly spend", meta: "Resets \(formatResetDate(resetsAt))")
+                    LimitRow(name: "Spent",
+                             value: "\(formatMoney(extra.used, currency: extra.currency)) of \(formatMoneyCompact(limit, currency: extra.currency))",
+                             fraction: primary.percent / 100, color: Theme.fill(primary.percent, colors: colors),
+                             valueColor: Theme.text(primary.percent, colors: colors),
+                             marker: elapsedFraction(resetsAt, lengthHours: primary.hours, now: now))
+                    if let budget = dailyBudget(extra, resetsAt: resetsAt, now: now) {
+                        LimitRow(name: "To last the month",
+                                 value: "\(formatMoney(budget, currency: extra.currency)) a day",
+                                 fraction: 0, color: .clear, valueColor: .secondary, showMeter: false)
+                    }
+                }
+            } else if let extra = usage.extra {
                 let pct = extra.limit.map { extra.used / $0 * 100 } ?? 0
                 VStack(alignment: .leading, spacing: 10) {
                     SectionTitle(text: "Extra usage")
