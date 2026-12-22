@@ -5,8 +5,8 @@
 // On macOS, Claude Code keeps its login in the login keychain as a generic
 // password with the service "Claude Code-credentials"; the value is the same
 // JSON it writes to ~/.claude/.credentials.json on Linux. Headroom only reads
-// it. The first read shows the system's "Headroom wants to use your
-// confidential information" prompt; "Always Allow" stops it coming back.
+// it, through /usr/bin/security so that macOS doesn't ask for the keychain
+// password each time Claude Code refreshes the login (see SecurityTool.swift).
 //
 // The claude.ai session key is Headroom's own Keychain item.
 
@@ -53,23 +53,9 @@ final class KeychainCredentialStore: CredentialStore, @unchecked Sendable {
 
     func claudeCodeCredentials(configDir: String) throws -> (json: String, location: String)? {
         if usesKeychain(configDir: configDir) {
-            let query: [String: Any] = [
-                kSecClass as String: kSecClassGenericPassword,
-                kSecAttrService as String: Self.claudeCodeService,
-                kSecMatchLimit as String: kSecMatchLimitOne,
-                kSecReturnData as String: true,
-            ]
-            var item: CFTypeRef?
-            let status = SecItemCopyMatching(query as CFDictionary, &item)
-            switch status {
-            case errSecSuccess:
-                if let data = item as? Data, let text = String(data: data, encoding: .utf8) {
-                    return (text, "Keychain")
-                }
-            case errSecItemNotFound:
-                break
-            default:
-                throw KeychainError(status: status)
+            // Not SecItemCopyMatching, which would prompt; see SecurityTool.swift.
+            if let text = try readPasswordWithSecurityTool(service: Self.claudeCodeService) {
+                return (text, "Keychain")
             }
         }
         let path = claudeCredentialsFile(configDir: configDir)
