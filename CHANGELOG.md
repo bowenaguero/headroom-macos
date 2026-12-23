@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/bowenaguero/headroom-macos/compare/v0.3.0...v0.3.1) (2026-12-23)
+
+
+### Bug fixes
+
+* stop keychain password prompts after Claude Code refreshes its login ([#11](https://github.com/bowenaguero/headroom-macos/issues/11)) ([52bee69](https://github.com/bowenaguero/headroom-macos/commit/52bee69395e25ea210d81f19f25c71486a867b96))
+
 ## [0.3.0](https://github.com/bowenaguero/headroom-macos/compare/v0.2.0...v0.3.0) (2026-12-21)
 
 
