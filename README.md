@@ -69,7 +69,7 @@ If you use Claude Code, there's nothing to do.
 | **Claude Code**, logged in | Nothing. Headroom reads your login from the Keychain, where Claude Code keeps it on macOS. |
 | **A claude.ai account** | Paste your session key in **Settings → Account**. |
 
-The first time Headroom reads your Claude Code login, macOS asks whether Headroom may use the *Claude Code-credentials* Keychain item. Choose **Always Allow** so it doesn't ask again. Headroom only reads the token; it never refreshes or rewrites it. When it expires, run `claude` once in a terminal.
+Headroom reads your Claude Code login with macOS's own `security` tool, the same one Claude Code saves it with, so macOS shouldn't ask for your keychain password. Headroom only reads the token; it never refreshes or rewrites it. When it expires, run `claude` once in a terminal.
 
 If your Claude Code config lives somewhere other than `~/.claude`, set the folder in **Settings → Account**. Headroom then reads `.credentials.json` from that folder instead of the Keychain.
 
