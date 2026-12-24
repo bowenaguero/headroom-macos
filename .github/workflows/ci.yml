@@ -68,6 +68,16 @@ jobs:
           pgrep -x Headroom
           pkill -x Headroom
 
+      - name: Probe status item events (temporary)
+        run: |
+          swiftc -o /tmp/probe scripts/tmp/probe.swift
+          dist/Headroom.app/Contents/MacOS/Headroom 2> /tmp/app.log &
+          sleep 8
+          /tmp/probe || true
+          screencapture -x /tmp/screen.png || true
+          pkill -x Headroom || true
+          echo "--- app log"; cat /tmp/app.log
+
       - name: Snapshots
         # Renders the menu for fixed readings, for reviewing design changes.
         run: |

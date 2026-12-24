@@ -30,10 +30,12 @@ final class StatusItemEvents {
     }
 
     private func handle(_ event: NSEvent) -> Bool {
+        FileHandle.standardError.write("PROBE type=\(event.type.rawValue) win=\(event.window?.className ?? "nil") dy=\(event.scrollingDeltaY) precise=\(event.hasPreciseScrollingDeltas)\n".data(using: .utf8)!)
         guard let window = event.window, MenuBarToggle.isStatusBarWindow(window) else { return false }
         switch event.type {
         case .otherMouseDown:
             guard event.buttonNumber == 2, middleClickEnabled() else { return false }
+            FileHandle.standardError.write("PROBE middle\n".data(using: .utf8)!)
             onMiddleClick?()
             return true
         case .scrollWheel:
@@ -42,6 +44,7 @@ final class StatusItemEvents {
             guard event.momentumPhase.isEmpty else { return true }
             if event.phase.contains(.began) { scroll.reset() }
             let steps = scroll.add(deltaY: Double(event.scrollingDeltaY), precise: event.hasPreciseScrollingDeltas)
+            FileHandle.standardError.write("PROBE steps=\(steps)\n".data(using: .utf8)!)
             if steps != 0 { onScroll?(steps) }
             return true
         default:
