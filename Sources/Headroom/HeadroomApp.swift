@@ -13,6 +13,7 @@ struct HeadroomApp: App {
     init() {
         // A menu bar app: no Dock icon, even when run outside the bundle.
         NSApplication.shared.setActivationPolicy(.accessory)
+        GeistFonts.register()
         #if DEBUG
         if let dir = ProcessInfo.processInfo.environment["HEADROOM_SNAPSHOT_DIR"] {
             Snapshot.renderAll(to: URL(fileURLWithPath: dir))

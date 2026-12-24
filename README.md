@@ -10,7 +10,7 @@ See how much of your session and weekly limits you have left, when they reset,<b
 and get a heads-up before you run out.
 
 [![CI](https://github.com/bowenaguero/headroom-macos/actions/workflows/ci.yml/badge.svg)](https://github.com/bowenaguero/headroom-macos/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2ec27e)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-171717)](LICENSE)
 
 </div>
 
@@ -97,6 +97,8 @@ make app       # build dist/Headroom.app and dist/Headroom-macOS.zip
 ```
 Sources/HeadroomCore/   parsing, pace forecast, polling, history, Claude Code logs, HTTP client (Foundation only)
 Sources/Headroom/       the SwiftUI menu bar app: menu, settings, Keychain, notifications
+                        (Theme.swift and Controls.swift hold the Geist colors, type and controls)
+Resources/Fonts/        Geist Sans, bundled with the app
 Tests/                  XCTest, ported from the GNOME extension's tests
 scripts/bundle.sh       builds and signs Headroom.app
 ```
@@ -140,4 +142,4 @@ The app icon is drawn from `Resources/icon/AppIcon.svg`; after changing it, run 
 
 ## License
 
-MIT. Claude is a trademark of Anthropic PBC. Headroom is not affiliated with, endorsed by, or sponsored by Anthropic.
+MIT. The bundled Geist fonts are under the [SIL Open Font License](Resources/Fonts/OFL.txt). Claude is a trademark of Anthropic PBC. Headroom is not affiliated with, endorsed by, or sponsored by Anthropic.

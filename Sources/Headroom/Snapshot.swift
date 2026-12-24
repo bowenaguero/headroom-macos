@@ -35,6 +35,7 @@ enum Snapshot {
                                                 weekly: UsageWindow(percent: 18, resetsAt: now.addingTimeInterval(3.2 * 86400))),
                   plan: "max", climb: [0, 9, 16, 25, 33, 42], historyKey: "session", spanHours: 2.7),
         ]
+        var models: [(name: String, model: AppModel)] = []
         for scene in scenes {
             // Readings every few minutes (or hours, over a month) along the
             // climb, the way Headroom would have logged them.
@@ -51,18 +52,53 @@ enum Snapshot {
                                        lengthHours: 31 * 24, now: t).history
             }
             let model = AppModel(preview: UsageResult(usage: scene.usage, source: "Claude Code", plan: scene.plan), history: history)
+            models.append((scene.name, model))
+        }
+        let busy = Usage(session: UsageWindow(percent: 93, resetsAt: now.addingTimeInterval(1.4 * 3600)),
+                         weekly: UsageWindow(percent: 78, resetsAt: now.addingTimeInterval(2.1 * 86400)),
+                         extra: ExtraUsage(used: 12.5, limit: 50, currency: "USD"))
+        let offline = UsageError("The internet connection appears to be offline.")
+        models += [
+            ("busy", AppModel(preview: UsageResult(usage: busy, source: "Claude Code", plan: "max"), ledger: sampleLedger(now: now))),
+            ("stale", AppModel(preview: UsageResult(usage: busy, source: "Claude Code", plan: "max"), error: offline)),
+            ("offline", AppModel(preview: nil, error: offline)),
+            ("sign-in", AppModel(preview: nil, error: UsageError("Log in to Claude Code, or add a claude.ai session key in Settings.", auth: true))),
+            ("checking", AppModel(preview: nil)),
+        ]
+        for (name, model) in models {
             for scheme in [ColorScheme.light, .dark] {
                 let view = VStack(spacing: 0) {
                     MenuBarStrip(model: model)
                     MenuView().environmentObject(model)
-                        .background(Color(nsColor: .windowBackgroundColor))
                 }
                 .environment(\.colorScheme, scheme)
                 let suffix = scheme == .dark ? "dark" : "light"
                 write(view, appearance: NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!,
-                      to: dir.appendingPathComponent("\(scene.name)-\(suffix).png"))
+                      to: dir.appendingPathComponent("\(name)-\(suffix).png"))
             }
         }
+        let model = AppModel(preview: nil)
+        for page in SettingsView.Page.allCases {
+            for scheme in [ColorScheme.light, .dark] {
+                write(SettingsView(page: page, height: 860).environmentObject(model).environment(\.colorScheme, scheme),
+                      appearance: NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!,
+                      to: dir.appendingPathComponent("settings-\(page.rawValue.lowercased())-\(scheme == .dark ? "dark" : "light").png"))
+            }
+        }
+    }
+
+    /// Claude Code use across a few projects today.
+    static func sampleLedger(now: Date) -> UsageLedger {
+        var ledger = UsageLedger()
+        for (i, project) in [("web-app", 9e5), ("api", 5e5), ("docs", 1.6e5), ("scripts", 6e4), ("infra", 2e4)].enumerated() {
+            let line = """
+            {"type":"assistant","timestamp":"\(ISO8601DateFormatter().string(from: now))","cwd":"/Users/me/\(project.0)",\
+            "requestId":"r\(i)","message":{"id":"m\(i)","model":"\(i % 2 == 0 ? "claude-opus-4-5" : "claude-sonnet-4-5")",\
+            "usage":{"input_tokens":\(Int(project.1)),"output_tokens":\(Int(project.1 / 8))}}}
+            """
+            if let event = parseLogLine(line) { ledger.add(folder: encodeProjectPath("/Users/me/\(project.0)"), event: event) }
+        }
+        return ledger
     }
 
     /// Draws a view through a real window, so AppKit-backed controls render.
