@@ -11,5 +11,14 @@ for (units, d) in [(CGScrollEventUnit.line, Int32(-1)), (.pixel, -40)] {
     let e = CGEvent(scrollWheelEvent2Source: nil, units: units, wheelCount: 1, wheel1: d, wheel2: 0, wheel3: 0)!
     e.location = p; e.post(tap: .cghidEventTap); usleep(300_000)
 }
-CGEvent(mouseEventSource: nil, mouseType: .otherMouseDown, mouseCursorPosition: p, mouseButton: .center)?.post(tap: .cghidEventTap); usleep(100_000)
-CGEvent(mouseEventSource: nil, mouseType: .otherMouseUp, mouseCursorPosition: p, mouseButton: .center)?.post(tap: .cghidEventTap); sleep(1)
+func click(_ d: CGEventType, _ u: CGEventType, _ b: CGMouseButton, _ n: Int64) {
+    print("click", n)
+    for t in [d, u] {
+        let e = CGEvent(mouseEventSource: CGEventSource(stateID: .hidSystemState), mouseType: t, mouseCursorPosition: p, mouseButton: b)!
+        e.setIntegerValueField(.mouseEventButtonNumber, value: n); e.setIntegerValueField(.mouseEventClickState, value: 1)
+        e.post(tap: .cghidEventTap); usleep(200_000)
+    }
+    sleep(1)
+}
+click(.otherMouseDown, .otherMouseUp, .center, 2)
+click(.rightMouseDown, .rightMouseUp, .right, 1)
