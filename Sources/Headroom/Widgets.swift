@@ -64,15 +64,16 @@ struct MeterView: View {
                 Capsule().fill(color)
                     .frame(width: geo.size.width * min(1, max(0, fraction)))
                     .animation(.easeOut(duration: 0.5), value: fraction)
+            }
+            // An overlay, so the taller tick doesn't stretch the bar.
+            .overlay(alignment: .leading) {
                 if let marker {
                     // A gap on each side keeps the tick visible over the fill.
-                    Rectangle()
-                        .fill(Theme.gray1000)
-                        .frame(width: 2)
-                        .padding(.horizontal, 2)
-                        .background(Theme.background100)
-                        .frame(height: geo.size.height + 4)
-                        .offset(x: geo.size.width * marker - 3)
+                    ZStack {
+                        Theme.background100.frame(width: 6, height: geo.size.height)
+                        Theme.gray1000.frame(width: 2, height: geo.size.height + 4)
+                    }
+                    .offset(x: min(geo.size.width - 2, max(0, geo.size.width * marker - 1)) - 2)
                 }
             }
         }
@@ -178,7 +179,7 @@ struct LimitRow: View {
                     .layoutPriority(1)
             }
             Spacer(minLength: 0)
-            Text(value).monospacedDigit().foregroundStyle(valueColor).fixedSize()
+            Text(value).font(.geistTabular(13)).foregroundStyle(valueColor).fixedSize()
         }
         .font(.geist(13))
     }
