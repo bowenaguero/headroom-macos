@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/bowenaguero/headroom-macos/compare/v0.4.0...v0.5.0) (2026-12-24)
+
+
+### Features
+
+* show the running version, and update from the settings ([#16](https://github.com/bowenaguero/headroom-macos/issues/16)) ([b76e3e4](https://github.com/bowenaguero/headroom-macos/commit/b76e3e46b0be1bfd2b448ab31aede3a00c674118))
+
 ## [0.4.0](https://github.com/bowenaguero/headroom-macos/compare/v0.3.1...v0.4.0) (2026-12-24)
 
 
