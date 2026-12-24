@@ -1,25 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
   <!-- The Headroom logo on the macOS icon grid: an 824 pt body with a soft shadow. -->
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#23465b"/>
-      <stop offset="1" stop-color="#112029"/>
-    </linearGradient>
-    <linearGradient id="arc" x1="0" y1="1" x2="1" y2="0">
-      <stop offset="0" stop-color="#26a69a"/>
-      <stop offset="1" stop-color="#7ee0c8"/>
-    </linearGradient>
     <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
       <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000000" flood-opacity="0.35"/>
     </filter>
   </defs>
-  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" filter="url(#shadow)"/>
-  <rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#ffffff" stroke-opacity="0.09" stroke-width="4"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#000000" filter="url(#shadow)"/>
+  <rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="4"/>
   <!-- track -->
-  <circle cx="512" cy="526" r="250" fill="none" stroke="#ffffff" stroke-opacity="0.14" stroke-width="84"/>
-  <!-- used: 72% of the ring, from twelve o'clock -->
-  <circle cx="512" cy="526" r="250" fill="none" stroke="url(#arc)" stroke-width="84" stroke-linecap="round"
-          stroke-dasharray="1131 1571" transform="rotate(-90 512 526)"/>
-  <!-- the headroom marker -->
-  <circle cx="512" cy="276" r="31" fill="#f5c451"/>
+  <circle cx="512" cy="512" r="250" fill="none" stroke="#2e2e2e" stroke-width="84"/>
+  <!-- used: 72% of the ring, from twelve o'clock; the rest is headroom -->
+  <circle cx="512" cy="512" r="250" fill="none" stroke="#ffffff" stroke-width="84" stroke-linecap="round"
+          stroke-dasharray="1131 1571" transform="rotate(-90 512 512)"/>
 </svg>

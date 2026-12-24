@@ -10,7 +10,7 @@ See how much of your session and weekly limits you have left, when they reset,<b
 and get a heads-up before you run out.
 
 [![CI](https://github.com/bowenaguero/headroom-macos/actions/workflows/ci.yml/badge.svg)](https://github.com/bowenaguero/headroom-macos/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2ec27e)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-171717)](LICENSE)
 
 </div>
 
@@ -78,7 +78,7 @@ To use a session key, sign in at claude.ai in your browser, open the developer t
 ## Differences from the GNOME version
 
 - **Scrolling over the icon** to switch limits and **middle-click to refresh** aren't available: macOS menu bar items don't get those events in SwiftUI. Pick the limit in **Settings → General**, and use the refresh button in the menu.
-- **The keyboard shortcut** is set in **Settings → General → Open the menu**. Click the button, then press the keys; it needs ⌘, ⌃ or ⌥ (or a function key). macOS SwiftUI has no API to open a menu bar window, so Headroom clicks its own menu bar item.
+- **The keyboard shortcut** is set in **Settings → General → Open the menu**. Click **Set…**, then press the keys; it needs ⌘, ⌃ or ⌥ (or a function key). macOS SwiftUI has no API to open a menu bar window, so Headroom clicks its own menu bar item.
 - Settings live in the app's preferences (`defaults read io.github.bowenaguero.headroom`) rather than GSettings, and the history file is `~/Library/Application Support/Headroom/history.json`.
 
 ## Privacy
@@ -98,6 +98,8 @@ make app       # build dist/Headroom.app and dist/Headroom-macOS.zip
 ```
 Sources/HeadroomCore/   parsing, pace forecast, polling, history, Claude Code logs, HTTP client (Foundation only)
 Sources/Headroom/       the SwiftUI menu bar app: menu, settings, Keychain, notifications
+                        (Theme.swift and Controls.swift hold the Geist colors, type and controls)
+Resources/Fonts/        Geist Sans, bundled with the app
 Tests/                  XCTest, ported from the GNOME extension's tests
 scripts/bundle.sh       builds and signs Headroom.app
 ```
@@ -141,4 +143,4 @@ The app icon is drawn from `Resources/icon/AppIcon.svg`; after changing it, run 
 
 ## License
 
-MIT. Claude is a trademark of Anthropic PBC. Headroom is not affiliated with, endorsed by, or sponsored by Anthropic.
+MIT. The bundled Geist fonts are under the [SIL Open Font License](Resources/Fonts/OFL.txt). Claude is a trademark of Anthropic PBC. Headroom is not affiliated with, endorsed by, or sponsored by Anthropic.

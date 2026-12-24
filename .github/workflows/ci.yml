@@ -57,6 +57,7 @@ jobs:
       - name: Check the bundle
         run: |
           test -s dist/Headroom.app/Contents/Resources/AppIcon.icns
+          test -s dist/Headroom.app/Contents/Resources/Fonts/Geist-Regular.ttf
           plutil -extract CFBundleIconFile raw dist/Headroom.app/Contents/Info.plist
           lipo -archs dist/Headroom.app/Contents/MacOS/Headroom
 
