@@ -48,6 +48,7 @@ struct MenuView: View {
     private var header: some View {
         HStack(spacing: 8) {
             Text("Headroom").font(.geist(14, .semibold)).tracking(-0.28)
+            Text("v\(UpdateModel.version)").font(.geist(12)).foregroundStyle(Theme.gray900)
             if let plan = model.result?.plan, !plan.isEmpty {
                 Text(plan.prefix(1).uppercased() + plan.dropFirst())
                     .font(.geist(12, .medium))

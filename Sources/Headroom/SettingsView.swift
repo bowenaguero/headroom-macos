@@ -145,8 +145,74 @@ struct GeneralSettings: View {
                         .padding(.bottom, 12)
                 }
             }
+            SettingsCard(title: "About") {
+                UpdateRow(updates: model.updates)
+            }
         }
     }
+}
+
+/// The running version, and a button that looks for a newer one.
+struct UpdateRow: View {
+    @ObservedObject var updates: UpdateModel
+    @Environment(\.openURL) private var openURL
+
+    var body: some View {
+        SettingsRow(title: "Version \(UpdateModel.version)", help: help, first: true) {
+            HStack(spacing: 8) {
+                if let page {
+                    Button("Release page ↗") { openURL(page) }
+                        .buttonStyle(GeistButtonStyle(kind: .link))
+                        .accessibilityAddTraits(.isLink)
+                }
+                button
+            }
+            .fixedSize()
+        }
+    }
+
+    private var help: String {
+        switch updates.state {
+        case .idle: return "Asks GitHub for a newer version, only when you press the button"
+        case .checking: return "Checking…"
+        case .current: return "You’re up to date"
+        case .available(let release):
+            let found = "Version \(release.version) is available"
+            return updates.canInstall ? found : "\(found). To update it here, move Headroom to Applications and open it from there"
+        case .installing(let release): return "Installing version \(release.version)…"
+        case .failed(let message): return message
+        }
+    }
+
+    private var page: URL? {
+        switch updates.state {
+        case .available(let release): return release.page
+        case .failed: return UpdateClient.releasesPage
+        default: return nil
+        }
+    }
+
+    @ViewBuilder
+    private var button: some View {
+        switch updates.state {
+        case .idle, .checking, .current, .failed:
+            Button(isFailed ? "Try again" : "Check for updates") { updates.check() }
+                .buttonStyle(GeistButtonStyle())
+                .disabled(isChecking)
+        case .available(let release):
+            if updates.canInstall {
+                Button("Update and restart") { updates.install(release) }
+                    .buttonStyle(GeistButtonStyle(kind: .primary))
+            }
+        case .installing:
+            Button("Update and restart") {}
+                .buttonStyle(GeistButtonStyle())
+                .disabled(true)
+        }
+    }
+
+    private var isFailed: Bool { if case .failed = updates.state { return true } else { return false } }
+    private var isChecking: Bool { if case .checking = updates.state { return true } else { return false } }
 }
 
 struct AlertSettings: View {

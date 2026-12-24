@@ -39,6 +39,10 @@ Download [Headroom-macOS.zip](https://github.com/bowenaguero/headroom-macos/rele
 
 Releases are signed with a Developer ID and notarized by Apple once the signing secrets are set up (see [Releasing](#releasing)). Until then, releases are signed ad hoc, and their notes say so: the first time you open it, right-click **Headroom.app** and choose **Open**, or on macOS 15 and later open it once, then click **Open Anyway** in **System Settings → Privacy & Security**.
 
+### Updating
+
+Open **Settings → General → About** and press **Check for updates**, then **Update and restart**. Headroom downloads the latest release from GitHub, checks it against the SHA-256 checksum GitHub lists for it and its code signature, replaces itself and opens again. It has to be somewhere you can change, such as Applications, and it never checks on its own.
+
 ### From source
 
 You need Xcode 15 or later (or its command line tools).
@@ -78,11 +82,13 @@ To use a session key, sign in at claude.ai in your browser, open the developer t
 ## Differences from the GNOME version
 
 - **The keyboard shortcut** is set in **Settings → General → Open the menu**. Click **Set…**, then press the keys; it needs ⌘, ⌃ or ⌥ (or a function key). macOS SwiftUI has no API to open a menu bar window, so Headroom clicks its own menu bar item.
+- **Updates** restart Headroom straight into the new version. GNOME only loads new extension code at login.
 - Settings live in the app's preferences (`defaults read io.github.bowenaguero.headroom`) rather than GSettings, and the history file is `~/Library/Application Support/Headroom/history.json`.
 
 ## Privacy
 
-- Headroom connects only to Anthropic (`api.anthropic.com` and `claude.ai`), over HTTPS, and only to read your usage. No telemetry, no analytics.
+- On its own, Headroom connects only to Anthropic (`api.anthropic.com` and `claude.ai`), over HTTPS, and only to read your usage. No telemetry, no analytics.
+- It connects to GitHub only when you press **Check for updates** or **Update and restart** in the settings. Nothing about you or your usage is sent.
 - Claude Code usage is read from the session logs in `~/.claude/projects`, in place. Only token counts, model names, times and project folder names are kept, in memory.
 - Usage history (percentages and times only) never leaves your Mac. Delete the file to clear it.
 
@@ -95,7 +101,7 @@ make app       # build dist/Headroom.app and dist/Headroom-macOS.zip
 ```
 
 ```
-Sources/HeadroomCore/   parsing, pace forecast, polling, history, Claude Code logs, HTTP client (Foundation only)
+Sources/HeadroomCore/   parsing, pace forecast, polling, history, Claude Code logs, HTTP client, updates (Foundation only)
 Sources/Headroom/       the SwiftUI menu bar app: menu, settings, Keychain, notifications
                         (Theme.swift and Controls.swift hold the Geist colors, type and controls)
 Resources/Fonts/        Geist Sans, bundled with the app
