@@ -22,15 +22,6 @@ final class StatusItemEvents {
 
     func start() {
         guard monitor == nil else { return }
-        // PROBE-START
-        NSEvent.addLocalMonitorForEvents(matching: .any) { e in
-            if e.type != .appKitDefined { FileHandle.standardError.write("PROBE local type=\(e.type.rawValue) win=\(e.window?.className ?? "nil")\n".data(using: .utf8)!) }
-            return e
-        }
-        NSEvent.addGlobalMonitorForEvents(matching: [.otherMouseDown, .otherMouseUp, .scrollWheel, .leftMouseDown, .rightMouseDown]) { e in
-            FileHandle.standardError.write("PROBE global type=\(e.type.rawValue) btn=\(e.type == .scrollWheel ? -1 : e.buttonNumber) loc=\(NSEvent.mouseLocation)\n".data(using: .utf8)!)
-        }
-        // PROBE-END
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .otherMouseDown]) { [weak self] event in
             // AppKit calls local monitors on the main thread.
             let handled = MainActor.assumeIsolated { self?.handle(event) ?? false }
@@ -39,7 +30,6 @@ final class StatusItemEvents {
     }
 
     private func handle(_ event: NSEvent) -> Bool {
-        FileHandle.standardError.write("PROBE type=\(event.type.rawValue) win=\(event.window?.className ?? "nil") dy=\(event.scrollingDeltaY) precise=\(event.hasPreciseScrollingDeltas)\n".data(using: .utf8)!)
         guard let window = event.window, MenuBarToggle.isStatusBarWindow(window) else { return false }
         switch event.type {
         case .otherMouseDown:
