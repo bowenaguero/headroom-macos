@@ -77,7 +77,7 @@ To use a session key, sign in at claude.ai in your browser, open the developer t
 
 ## Differences from the GNOME version
 
-- **The keyboard shortcut** is set in **Settings → General → Open the menu**. Click the button, then press the keys; it needs ⌘, ⌃ or ⌥ (or a function key). macOS SwiftUI has no API to open a menu bar window, so Headroom clicks its own menu bar item.
+- **The keyboard shortcut** is set in **Settings → General → Open the menu**. Click **Set…**, then press the keys; it needs ⌘, ⌃ or ⌥ (or a function key). macOS SwiftUI has no API to open a menu bar window, so Headroom clicks its own menu bar item.
 - Settings live in the app's preferences (`defaults read io.github.bowenaguero.headroom`) rather than GSettings, and the history file is `~/Library/Application Support/Headroom/history.json`.
 
 ## Privacy
