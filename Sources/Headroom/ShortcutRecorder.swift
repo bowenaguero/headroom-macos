@@ -20,22 +20,24 @@ struct ShortcutRecorder: View {
                 Button {
                     recording ? stop() : start()
                 } label: {
-                    Text(recording ? "Press keys…" : current?.display ?? "Record Shortcut")
-                        .frame(minWidth: 110)
-                        .monospacedDigit()
+                    Text(recording ? "Press keys…" : current?.display ?? "Record shortcut")
+                        .font(current != nil && !recording ? .geistMono(13) : .geist(13, .medium))
+                        .frame(minWidth: 96)
                 }
+                .buttonStyle(GeistButtonStyle())
                 if current != nil && !recording {
                     Button {
                         shortcut = ""
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
+                        Image(systemName: "xmark")
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(GeistButtonStyle(kind: .icon))
                     .help("Turn the shortcut off")
+                    .accessibilityLabel("Turn the shortcut off")
                 }
             }
             if let hint {
-                Text(hint).font(.caption).foregroundStyle(.secondary)
+                SettingsHelp(text: hint)
             }
         }
         .onDisappear { stop() }

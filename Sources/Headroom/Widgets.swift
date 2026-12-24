@@ -11,12 +11,12 @@ struct RingView: View {
     var color: Color
     /// How far through the window we are, 0 to 1, or nil for no tick.
     var marker: Double?
-    var lineWidth: CGFloat = 9
+    var lineWidth: CGFloat = 8
 
     var body: some View {
         ZStack {
             Circle()
-                .stroke(Color.primary.opacity(0.12), lineWidth: lineWidth)
+                .stroke(Theme.gray200, lineWidth: lineWidth)
             Circle()
                 .trim(from: 0, to: min(1, max(0, fraction)))
                 .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
@@ -24,8 +24,10 @@ struct RingView: View {
                 .animation(.easeOut(duration: 0.6), value: fraction)
             if let marker {
                 GeometryReader { geo in
-                    tick(in: geo.size, at: marker)
-                        .stroke(Color.primary.opacity(0.55), style: StrokeStyle(lineWidth: 2, lineCap: .round))
+                    // A gap on each side keeps the tick visible over the fill.
+                    let line = tick(in: geo.size, at: marker)
+                    line.stroke(Theme.background100, lineWidth: 6)
+                    line.stroke(Theme.gray1000, lineWidth: 2)
                 }
             }
         }
@@ -56,15 +58,19 @@ struct MeterView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.primary.opacity(0.12))
+                Capsule().fill(Theme.gray200)
                 Capsule().fill(color)
                     .frame(width: geo.size.width * min(1, max(0, fraction)))
                     .animation(.easeOut(duration: 0.5), value: fraction)
                 if let marker {
+                    // A gap on each side keeps the tick visible over the fill.
                     Rectangle()
-                        .fill(Color.primary.opacity(0.55))
-                        .frame(width: 2, height: geo.size.height + 4)
-                        .offset(x: geo.size.width * marker - 1)
+                        .fill(Theme.gray1000)
+                        .frame(width: 2)
+                        .padding(.horizontal, 2)
+                        .background(Theme.background100)
+                        .frame(height: geo.size.height + 4)
+                        .offset(x: geo.size.width * marker - 3)
                 }
             }
         }
@@ -95,13 +101,13 @@ struct SparklineView: View {
         guides.addLine(to: CGPoint(x: w, y: h - 0.5))
         guides.move(to: CGPoint(x: 0, y: 0.5))
         guides.addLine(to: CGPoint(x: w, y: 0.5))
-        ctx.stroke(guides, with: .color(.primary.opacity(0.12)), style: StrokeStyle(lineWidth: 1, dash: [2, 3]))
+        ctx.stroke(guides, with: .color(Theme.gray400), lineWidth: 1)
 
         if let nowX {
             var line = Path()
             line.move(to: CGPoint(x: nowX * w, y: 0))
             line.addLine(to: CGPoint(x: nowX * w, y: h))
-            ctx.stroke(line, with: .color(.primary.opacity(0.3)), lineWidth: 1)
+            ctx.stroke(line, with: .color(Theme.gray500), lineWidth: 1)
         }
 
         for seg in segments where !seg.isEmpty {
@@ -110,37 +116,34 @@ struct SparklineView: View {
             for p in seg { area.addLine(to: point(p.x, p.y)) }
             area.addLine(to: CGPoint(x: seg[seg.count - 1].x * w, y: h))
             area.closeSubpath()
-            ctx.fill(area, with: .color(color.opacity(0.18)))
+            ctx.fill(area, with: .color(color.opacity(0.1)))
 
             var line = Path()
             line.move(to: point(seg[0].x, seg[0].y))
             for p in seg.dropFirst() { line.addLine(to: point(p.x, p.y)) }
-            ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round))
+            ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
         }
 
         if let projection, let last = segments.last?.last {
             var dash = Path()
             dash.move(to: point(last.x, last.y))
             dash.addLine(to: point(projection.x, projection.y))
-            ctx.stroke(dash, with: .color(color.opacity(0.7)), style: StrokeStyle(lineWidth: 1.4, dash: [3, 3]))
+            ctx.stroke(dash, with: .color(color.opacity(0.7)), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
         }
     }
 }
 
-/// A small uppercase section title.
+/// A small section title.
 struct SectionTitle: View {
     var text: String
     var meta: String = ""
 
     var body: some View {
         HStack {
-            Text(text.uppercased())
-                .font(.system(size: 10, weight: .semibold))
-                .tracking(0.6)
-                .foregroundStyle(.secondary)
+            Text(text).font(.geist(12, .medium)).foregroundStyle(Theme.gray900)
             Spacer()
             if !meta.isEmpty {
-                Text(meta).font(.caption).foregroundStyle(.secondary)
+                Text(meta).font(.geist(12)).foregroundStyle(Theme.gray900)
             }
         }
     }
@@ -152,20 +155,40 @@ struct LimitRow: View {
     var value: String
     var fraction: Double
     var color: Color
-    var valueColor: Color = .primary
+    var valueColor: Color = Theme.gray1000
     var marker: Double?
     var showMeter = true
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text(name).font(.callout)
+                Text(name).font(.geist(13)).lineLimit(1)
                 Spacer()
-                Text(value).font(.callout.monospacedDigit()).foregroundStyle(valueColor)
+                Text(value).font(.geist(13, .medium).monospacedDigit()).foregroundStyle(valueColor)
             }
             if showMeter {
                 MeterView(fraction: fraction, color: color, marker: marker)
             }
         }
+    }
+}
+
+/// A hairline between sections.
+struct Rule: View {
+    var body: some View {
+        Theme.gray400.frame(height: 1)
+    }
+}
+
+/// A part of the menu, under a hairline that runs edge to edge.
+struct MenuSection<Content: View>: View {
+    var spacing: CGFloat = 16
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: spacing) { content }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .overlay(alignment: .top) { Rule() }
     }
 }

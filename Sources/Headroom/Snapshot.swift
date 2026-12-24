@@ -70,7 +70,6 @@ enum Snapshot {
                 let view = VStack(spacing: 0) {
                     MenuBarStrip(model: model)
                     MenuView().environmentObject(model)
-                        .background(Color(nsColor: .windowBackgroundColor))
                 }
                 .environment(\.colorScheme, scheme)
                 let suffix = scheme == .dark ? "dark" : "light"
@@ -79,13 +78,11 @@ enum Snapshot {
             }
         }
         let model = AppModel(preview: nil)
-        let pages: [(String, AnyView)] = [("general", AnyView(GeneralSettings())), ("alerts", AnyView(AlertSettings())),
-                                          ("account", AnyView(AccountSettings()))]
-        for (name, page) in pages {
+        for page in SettingsView.Page.allCases {
             for scheme in [ColorScheme.light, .dark] {
-                write(page.environmentObject(model).frame(width: 480).environment(\.colorScheme, scheme),
+                write(SettingsView(page: page).environmentObject(model).environment(\.colorScheme, scheme),
                       appearance: NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!,
-                      to: dir.appendingPathComponent("settings-\(name)-\(scheme == .dark ? "dark" : "light").png"))
+                      to: dir.appendingPathComponent("settings-\(page.rawValue.lowercased())-\(scheme == .dark ? "dark" : "light").png"))
             }
         }
     }

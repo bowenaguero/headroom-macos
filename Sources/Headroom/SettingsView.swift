@@ -9,14 +9,54 @@ import ServiceManagement
 import SwiftUI
 
 struct SettingsView: View {
+    enum Page: String, CaseIterable {
+        case general = "General", alerts = "Alerts", account = "Account"
+    }
+
+    @State var page = Page.general
+
     var body: some View {
-        TabView {
-            GeneralSettings().tabItem { Label("General", systemImage: "gearshape") }
-            AlertSettings().tabItem { Label("Alerts", systemImage: "bell") }
-            AccountSettings().tabItem { Label("Account", systemImage: "person.crop.circle") }
+        VStack(spacing: 0) {
+            tabs
+            Group {
+                switch page {
+                case .general: GeneralSettings()
+                case .alerts: AlertSettings()
+                case .account: AccountSettings()
+                }
+            }
+            .padding(24)
         }
-        .frame(width: 480)
+        .frame(width: 520)
+        .fixedSize(horizontal: false, vertical: true)
+        .foregroundStyle(Theme.gray1000)
+        .background(Theme.background200)
         .onAppear { NSApp.activate(ignoringOtherApps: true) }
+    }
+
+    /// Tabs, with a line under the open one.
+    private var tabs: some View {
+        HStack(spacing: 24) {
+            ForEach(Page.allCases, id: \.self) { item in
+                let on = item == page
+                Button {
+                    page = item
+                } label: {
+                    Text(item.rawValue)
+                        .font(.geist(14, on ? .medium : .regular))
+                        .foregroundStyle(on ? Theme.gray1000 : Theme.gray900)
+                        .frame(height: 44)
+                        .overlay(alignment: .bottom) { if on { Theme.gray1000.frame(height: 2) } }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 24)
+        .background(alignment: .bottom) { Rule() }
+        .background(Theme.background100)
     }
 }
 
@@ -34,46 +74,58 @@ struct GeneralSettings: View {
     @State private var loginError: String?
 
     var body: some View {
-        Form {
-            Section("Menu bar") {
-                Picker("Style", selection: $panelMode) {
-                    ForEach(PanelMode.allCases, id: \.rawValue) { Text($0.title).tag($0.rawValue) }
+        VStack(spacing: 24) {
+            SettingsCard(title: "Menu bar") {
+                SettingsRow(title: "Style", first: true) {
+                    GeistSelect(title: "Style", selection: $panelMode, options: PanelMode.allCases.map { ($0.rawValue, $0.title) })
                 }
-                Picker("Limit", selection: $panelLimit) {
-                    ForEach(panelLimitOptions(), id: \.value) { Text($0.title).tag($0.value) }
+                SettingsRow(title: "Limit") {
+                    GeistSelect(title: "Limit", selection: $panelLimit, options: panelLimitOptions().map { ($0.value, $0.title) })
                 }
-                Toggle("Show what’s left", isOn: $showRemaining)
-                Toggle("Warning colors", isOn: $colorIndicator)
+                SettingsRow(title: "Show what’s left") {
+                    GeistSwitch(title: "Show what’s left", isOn: $showRemaining)
+                }
+                SettingsRow(title: "Warning colors") {
+                    GeistSwitch(title: "Warning colors", isOn: $colorIndicator)
+                }
             }
-            Section("Menu") {
-                Toggle("Per-model limits", isOn: $showModels)
-                Toggle("Claude Code usage by project", isOn: $localAnalytics)
-                    .onChange(of: localAnalytics) { on in if on { model.scanLocal() } }
-                Picker("Claude Code period", selection: $localRange) {
-                    Text("Today").tag(LocalRange.today.rawValue)
-                    Text("Last 7 days").tag(LocalRange.week.rawValue)
+            SettingsCard(title: "Menu") {
+                SettingsRow(title: "Per-model limits", first: true) {
+                    GeistSwitch(title: "Per-model limits", isOn: $showModels)
                 }
-                .disabled(!localAnalytics)
+                SettingsRow(title: "Claude Code usage by project") {
+                    GeistSwitch(title: "Claude Code usage by project", isOn: $localAnalytics)
+                        .onChange(of: localAnalytics) { on in if on { model.scanLocal() } }
+                }
+                SettingsRow(title: "Claude Code period") {
+                    GeistSegments(title: "Claude Code period", selection: $localRange,
+                                  options: [(LocalRange.today.rawValue, "Today"), (LocalRange.week.rawValue, "Last 7 days")])
+                        .disabled(!localAnalytics)
+                        .opacity(localAnalytics ? 1 : 0.5)
+                }
             }
-            Section {
-                LabeledContent("Open the menu") {
+            SettingsCard(title: "Shortcuts and login") {
+                SettingsRow(title: "Open the menu", first: true) {
                     ShortcutRecorder(shortcut: $shortcut)
                 }
-                Toggle("Open at login", isOn: $launchAtLogin)
-                    .onChange(of: launchAtLogin) { on in
-                        do {
-                            if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
-                            loginError = nil
-                        } catch {
-                            loginError = error.localizedDescription
+                SettingsRow(title: "Open at login") {
+                    GeistSwitch(title: "Open at login", isOn: $launchAtLogin)
+                        .onChange(of: launchAtLogin) { on in
+                            do {
+                                if on { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+                                loginError = nil
+                            } catch {
+                                loginError = error.localizedDescription
+                            }
                         }
-                    }
+                }
                 if let loginError {
-                    Text(loginError).font(.caption).foregroundStyle(.red)
+                    SettingsHelp(text: loginError, isError: true)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
                 }
             }
         }
-        .formStyle(.grouped)
     }
 }
 
@@ -83,24 +135,24 @@ struct AlertSettings: View {
     @AppStorage(PrefKey.notifyReset) private var notifyReset = true
 
     var body: some View {
-        Form {
-            Section {
-                Toggle("Usage alerts", isOn: $notificationsEnabled)
-                TextField("Alert at", text: $thresholds, prompt: Text(Preferences.defaultThresholds))
-                    .disabled(!notificationsEnabled)
-                Text("Percentages, separated by commas. Each alert fires once per climb, for the session and the weekly limit.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        SettingsCard(title: "Alerts") {
+            SettingsRow(title: "Usage alerts", first: true) {
+                GeistSwitch(title: "Usage alerts", isOn: $notificationsEnabled)
             }
-            Section {
-                Toggle("Fresh-again alerts", isOn: $notifyReset)
+            SettingsRow(title: "Alert at",
+                        help: "Percentages, separated by commas. Each alert fires once per climb, for the session and the weekly limit.") {
+                TextField("Alert at", text: $thresholds, prompt: Text(Preferences.defaultThresholds))
+                    .font(.geist(13).monospacedDigit())
+                    .geistField()
+                    .frame(width: 136)
                     .disabled(!notificationsEnabled)
-                Text("Tells you when a limit you’d pushed past your lowest alert resets.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+            }
+            SettingsRow(title: "Fresh-again alerts",
+                        help: "Tells you when a limit you’d pushed past your lowest alert resets.") {
+                GeistSwitch(title: "Fresh-again alerts", isOn: $notifyReset)
+                    .disabled(!notificationsEnabled)
             }
         }
-        .formStyle(.grouped)
     }
 }
 
@@ -114,56 +166,68 @@ struct AccountSettings: View {
     @State private var hasKey = KeychainCredentialStore.shared.hasSessionKey()
     @State private var keyError: String?
 
+    private var minutes: Int { Int(refreshInterval / 60) }
+
     var body: some View {
-        Form {
-            Section("Sign in") {
-                Picker("Sign in with", selection: $authSource) {
-                    Text("Automatic").tag(AuthSource.auto.rawValue)
-                    Text("Claude Code login").tag(AuthSource.claudeCode.rawValue)
-                    Text("claude.ai session key").tag(AuthSource.sessionKey.rawValue)
+        VStack(spacing: 24) {
+            SettingsCard(title: "Sign in") {
+                SettingsRow(title: "Sign in with", first: true) {
+                    GeistSelect(title: "Sign in with", selection: $authSource, options: [
+                        (AuthSource.auto.rawValue, "Automatic"),
+                        (AuthSource.claudeCode.rawValue, "Claude Code login"),
+                        (AuthSource.sessionKey.rawValue, "claude.ai session key"),
+                    ])
+                    .onChange(of: authSource) { _ in model.settingsChanged(signIn: true) }
                 }
-                .onChange(of: authSource) { _ in model.settingsChanged(signIn: true) }
-                TextField("Claude Code folder", text: $configDir, prompt: Text("~/.claude"))
-                    .onSubmit { model.settingsChanged(signIn: true) }
-                Text("Headroom reads Claude Code’s login from your Keychain, or from .credentials.json in this folder. It never changes it.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-            Section("claude.ai session key") {
-                if hasKey {
-                    HStack {
-                        Label("A session key is saved in your Keychain", systemImage: "checkmark.seal.fill")
-                            .foregroundStyle(Theme.accent)
-                        Spacer()
-                        Button("Remove", role: .destructive) { removeKey() }
-                    }
-                } else {
-                    HStack {
-                        SecureField("sk-ant-…", text: $keyInput)
-                        Button("Save") { saveKey() }
-                            .disabled(keyInput.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                    Text("Copy the sessionKey cookie from claude.ai in your browser’s developer tools. Treat it like a password.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                if let keyError {
-                    Text(keyError).font(.caption).foregroundStyle(.red)
+                SettingsRow(title: "Claude Code folder",
+                            help: "Headroom reads Claude Code’s login from your Keychain, or from .credentials.json in this folder. It never changes it.") {
+                    TextField("Claude Code folder", text: $configDir, prompt: Text("~/.claude"))
+                        .font(.geistMono(12))
+                        .onSubmit { model.settingsChanged(signIn: true) }
+                        .geistField()
+                        .frame(width: 176)
                 }
             }
-            Section("Refresh") {
-                Stepper(value: $refreshInterval, in: Polling.minInterval...Polling.maxInterval, step: 60) {
-                    Text("Check every \(Int(refreshInterval / 60)) min")
+            SettingsCard(title: "claude.ai session key") {
+                VStack(alignment: .leading, spacing: 8) {
+                    if hasKey {
+                        HStack(spacing: 8) {
+                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.green700)
+                            Text("A session key is saved in your Keychain").font(.geist(13))
+                            Spacer()
+                            Button("Remove", role: .destructive) { removeKey() }
+                                .buttonStyle(GeistButtonStyle())
+                        }
+                    } else {
+                        HStack(spacing: 8) {
+                            SecureField("Session key", text: $keyInput, prompt: Text("sk-ant-…"))
+                                .font(.geistMono(12))
+                                .geistField()
+                            Button("Save") { saveKey() }
+                                .buttonStyle(GeistButtonStyle(kind: .primary))
+                                .disabled(keyInput.trimmingCharacters(in: .whitespaces).isEmpty)
+                        }
+                        SettingsHelp(text: "Copy the sessionKey cookie from claude.ai in your browser’s developer tools. Treat it like a password.")
+                    }
+                    if let keyError {
+                        SettingsHelp(text: keyError, isError: true)
+                    }
                 }
-                .onChange(of: refreshInterval) { _ in model.settingsChanged(signIn: false) }
-                Toggle("Adapt to activity", isOn: $adaptive)
-                    .onChange(of: adaptive) { _ in model.settingsChanged(signIn: false) }
-                Text("Checks up to 4× as often near a limit or while usage climbs, and up to 4× less often when nothing changes or you’re away.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                .padding(16)
+            }
+            SettingsCard(title: "Refresh") {
+                SettingsRow(title: "Check every", first: true) {
+                    GeistStepper(title: "Check every", value: $refreshInterval,
+                                 range: Polling.minInterval...Polling.maxInterval, step: 60, label: "\(minutes) min")
+                        .onChange(of: refreshInterval) { _ in model.settingsChanged(signIn: false) }
+                }
+                SettingsRow(title: "Adapt to activity",
+                            help: "Checks up to 4× as often near a limit or while usage climbs, and up to 4× less often when nothing changes or you’re away.") {
+                    GeistSwitch(title: "Adapt to activity", isOn: $adaptive)
+                        .onChange(of: adaptive) { _ in model.settingsChanged(signIn: false) }
+                }
             }
         }
-        .formStyle(.grouped)
     }
 
     private func saveKey() {
