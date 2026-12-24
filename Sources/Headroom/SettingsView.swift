@@ -77,6 +77,8 @@ struct GeneralSettings: View {
     @AppStorage(PrefKey.showModels) private var showModels = true
     @AppStorage(PrefKey.localAnalytics) private var localAnalytics = true
     @AppStorage(PrefKey.localAnalyticsRange) private var localRange = LocalRange.today.rawValue
+    @AppStorage(PrefKey.scrollToSwitch) private var scrollToSwitch = true
+    @AppStorage(PrefKey.middleClickRefresh) private var middleClickRefresh = true
     @AppStorage(PrefKey.toggleMenuShortcut) private var shortcut = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
@@ -114,7 +116,14 @@ struct GeneralSettings: View {
                 }
             }
             SettingsCard(title: "Shortcuts") {
-                SettingsRow(title: "Open the menu", help: "Keyboard shortcut, from anywhere", first: true) {
+                SettingsRow(title: "Scroll to switch limits",
+                            help: "Scroll over the icon to show the session, weekly or a per-model limit", first: true) {
+                    GeistSwitch(title: "Scroll to switch limits", isOn: $scrollToSwitch)
+                }
+                SettingsRow(title: "Middle-click to refresh", help: "Check your usage now without opening the menu") {
+                    GeistSwitch(title: "Middle-click to refresh", isOn: $middleClickRefresh)
+                }
+                SettingsRow(title: "Open the menu", help: "Keyboard shortcut, from anywhere") {
                     ShortcutRecorder(shortcut: $shortcut)
                 }
             }
@@ -141,17 +150,29 @@ struct GeneralSettings: View {
 }
 
 struct AlertSettings: View {
+    @EnvironmentObject var model: AppModel
     @AppStorage(PrefKey.notificationsEnabled) private var notificationsEnabled = true
     @AppStorage(PrefKey.notifyThresholds) private var thresholds = Preferences.defaultThresholds
     @AppStorage(PrefKey.notifyReset) private var notifyReset = true
+    /// What is typed in the field; saved only once it is valid.
+    @State private var draft = Preferences.shared.thresholds.map(String.init).joined(separator: ", ")
 
     var body: some View {
         SettingsCard(title: "Notifications", help: "For the session and the weekly limit. Each alert fires once per climb.") {
             SettingsRow(title: "Usage alerts", help: "Notify as usage crosses each threshold", first: true) {
                 GeistSwitch(title: "Usage alerts", isOn: $notificationsEnabled)
+                    .onChange(of: notificationsEnabled) { _ in model.requestNotifications() }
             }
-            SettingsField(title: "Thresholds, in percent", text: $thresholds, prompt: Preferences.defaultThresholds)
+            SettingsField(title: "Thresholds, in percent", text: $draft, prompt: Preferences.defaultThresholds)
                 .disabled(!notificationsEnabled)
+                .onChange(of: draft) { text in
+                    if parseThresholds(text) != nil { thresholds = text }
+                }
+            if parseThresholds(draft) == nil {
+                SettingsHelp(text: "Enter whole numbers from 1 to 100, separated by commas.", isError: true)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
+            }
             SettingsRow(title: "Fresh-again alerts", help: "Notify when a limit resets after you passed the lowest threshold") {
                 GeistSwitch(title: "Fresh-again alerts", isOn: $notifyReset)
                     .disabled(!notificationsEnabled)
@@ -235,6 +256,10 @@ struct AccountSettings: View {
     private func saveKey() {
         let key = keyInput.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !key.isEmpty else { return }
+        guard key.hasPrefix("sk-ant-") else {
+            keyError = "Session keys start with “sk-ant-”."
+            return
+        }
         do {
             try KeychainCredentialStore.shared.saveSessionKey(key)
             Preferences.shared.organizationId = ""

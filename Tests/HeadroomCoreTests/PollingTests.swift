@@ -159,4 +159,26 @@ final class PollingTests: XCTestCase {
         XCTAssertEqual(b.pending, 0.1, accuracy: 1e-9)
         XCTAssertEqual(accumulateScroll(pending: 0, delta: -2.5).steps, -2)
     }
+
+    func testScrollStepper() {
+        var s = ScrollStepper()
+        // One step per wheel notch, whatever its speed; down is the next limit.
+        XCTAssertEqual(s.add(deltaY: -0.1, precise: false), 1)
+        XCTAssertEqual(s.add(deltaY: 7, precise: false), -1)
+        XCTAssertEqual(s.add(deltaY: 0, precise: false), 0)
+        // Trackpad travel adds up, and a new gesture starts over.
+        XCTAssertEqual(s.add(deltaY: -20, precise: true), 0)
+        XCTAssertEqual(s.add(deltaY: -20, precise: true), 1)
+        s.reset()
+        XCTAssertEqual(s.add(deltaY: -20, precise: true), 0)
+    }
+
+    func testParseThresholds() {
+        XCTAssertEqual(parseThresholds("95, 75 90%,75"), [75, 90, 95])
+        XCTAssertNil(parseThresholds(""))
+        XCTAssertNil(parseThresholds("75, abc"))
+        XCTAssertNil(parseThresholds("0, 90"))
+        XCTAssertNil(parseThresholds("101"))
+        XCTAssertNil(parseThresholds("7.5"))
+    }
 }

@@ -73,12 +73,17 @@ enum MenuBarToggle {
     @MainActor
     static func toggle() {
         NSApp.activate(ignoringOtherApps: true)
-        for window in NSApp.windows where window.className.contains("StatusBarWindow") {
+        for window in NSApp.windows where isStatusBarWindow(window) {
             if let button = findButton(in: window.contentView) {
                 button.performClick(nil)
                 return
             }
         }
+    }
+
+    /// Whether a window is the one that holds the menu bar icon.
+    static func isStatusBarWindow(_ window: NSWindow) -> Bool {
+        window.className.contains("StatusBarWindow")
     }
 
     @MainActor

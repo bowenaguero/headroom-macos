@@ -64,6 +64,31 @@ public func cycleChoice(_ choices: [PanelChoice], selected: String, step: Int) -
     return choices[next].key
 }
 
+/// Turns the scroll events of a wheel or a trackpad into steps between limits:
+/// one step per wheel notch, and one per `pointsPerStep` of trackpad travel.
+public struct ScrollStepper: Sendable {
+    static let pointsPerStep: Double = 30
+    private var pending: Double = 0
+
+    public init() {}
+
+    /// Forgets a partial step, when a new gesture starts.
+    public mutating func reset() { pending = 0 }
+
+    /// - Parameters:
+    ///   - deltaY: vertical delta as AppKit reports it, positive for up
+    ///   - precise: whether the delta is in points, as from a trackpad
+    /// - Returns: +1 or more for the next limit, -1 or less for the previous
+    public mutating func add(deltaY: Double, precise: Bool) -> Int {
+        guard deltaY.isFinite, deltaY != 0 else { return 0 }
+        // A notch reports anything from 0.1 up, depending on its speed.
+        guard precise else { return deltaY > 0 ? -1 : 1 }
+        let r = accumulateScroll(pending: pending, delta: -deltaY / Self.pointsPerStep)
+        pending = r.pending
+        return r.steps
+    }
+}
+
 /// Turns smooth scroll deltas into whole steps, carrying the remainder.
 public func accumulateScroll(pending: Double, delta: Double) -> (steps: Int, pending: Double) {
     guard delta.isFinite else { return (0, pending) }
