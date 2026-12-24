@@ -312,6 +312,15 @@ public func crossedThresholds(previous: Double?, percent: Double, thresholds: [I
     return thresholds.filter { $0 > 0 }.sorted().filter { prev < Double($0) && percent >= Double($0) }
 }
 
+/// "75, 90, 95" -> [75, 90, 95]. Nil if there are none, or if any is not a
+/// whole number from 1 to 100.
+public func parseThresholds(_ text: String) -> [Int]? {
+    let parts = text.split(whereSeparator: { $0 == "," || $0.isWhitespace })
+    let values = parts.compactMap { Int($0.hasSuffix("%") ? $0.dropLast() : $0) }
+    guard !values.isEmpty, values.count == parts.count, values.allSatisfy({ (1...100).contains($0) }) else { return nil }
+    return Array(Set(values)).sorted()
+}
+
 public func formatPercent(_ percent: Double, showRemaining: Bool = false) -> String {
     let value = showRemaining ? max(0, 100 - percent) : percent
     return "\(Int(value.rounded(.toNearestOrAwayFromZero)))%"

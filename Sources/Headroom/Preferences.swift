@@ -23,6 +23,8 @@ enum PrefKey {
     static let notifyReset = "notifyReset"
     static let localAnalytics = "localAnalytics"
     static let localAnalyticsRange = "localAnalyticsRange"
+    static let scrollToSwitch = "scrollToSwitch"
+    static let middleClickRefresh = "middleClickRefresh"
     static let toggleMenuShortcut = "toggleMenuShortcut"
 }
 
@@ -64,6 +66,8 @@ final class Preferences: UsageClientSettings, @unchecked Sendable {
             PrefKey.notifyReset: true,
             PrefKey.localAnalytics: true,
             PrefKey.localAnalyticsRange: LocalRange.today.rawValue,
+            PrefKey.scrollToSwitch: true,
+            PrefKey.middleClickRefresh: true,
             PrefKey.toggleMenuShortcut: "",
         ])
     }
@@ -96,6 +100,8 @@ final class Preferences: UsageClientSettings, @unchecked Sendable {
     var colorIndicator: Bool { defaults.bool(forKey: PrefKey.colorIndicator) }
     var notificationsEnabled: Bool { defaults.bool(forKey: PrefKey.notificationsEnabled) }
     var notifyReset: Bool { defaults.bool(forKey: PrefKey.notifyReset) }
+    var scrollToSwitch: Bool { defaults.bool(forKey: PrefKey.scrollToSwitch) }
+    var middleClickRefresh: Bool { defaults.bool(forKey: PrefKey.middleClickRefresh) }
     var localAnalytics: Bool { defaults.bool(forKey: PrefKey.localAnalytics) }
 
     var localRange: LocalRange {
@@ -105,13 +111,10 @@ final class Preferences: UsageClientSettings, @unchecked Sendable {
 
     var toggleMenuShortcut: Shortcut? { Shortcut(serialized: defaults.string(forKey: PrefKey.toggleMenuShortcut) ?? "") }
 
-    var thresholds: [Int] { Preferences.parseThresholds(defaults.string(forKey: PrefKey.notifyThresholds) ?? "") }
-
-    /// "75, 90, 95" -> [75, 90, 95]; anything outside 1-100 is dropped.
-    static func parseThresholds(_ text: String) -> [Int] {
-        let values = text.split(whereSeparator: { $0 == "," || $0 == " " })
-            .compactMap { Int($0.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "%", with: "")) }
-            .filter { (1...100).contains($0) }
-        return Array(Set(values)).sorted()
+    /// The saved thresholds. The settings only save valid ones; anything else
+    /// (an older version saved text as typed) falls back to the defaults.
+    var thresholds: [Int] {
+        parseThresholds(defaults.string(forKey: PrefKey.notifyThresholds) ?? "")
+            ?? parseThresholds(Preferences.defaultThresholds)!
     }
 }

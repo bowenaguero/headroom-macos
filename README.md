@@ -25,7 +25,7 @@ The macOS port of [Headroom](https://github.com/bowenaguero/headroom), the GNOME
 - **Alerts** at 75%, 90% and 95% (or your own thresholds), and a *fresh again* alert when a limit you'd pushed resets.
 - **Claude Code usage by project:** tokens and an estimated cost for today or the last 7 days, read from Claude Code's logs on your Mac.
 - **Adaptive refresh:** checks more often near a limit or while usage climbs, less often when nothing changes or you're away, and right after a window resets.
-- **A keyboard shortcut** of your choice, such as ⌃⌥U, opens the menu from anywhere.
+- **Menu bar shortcuts:** scroll over the icon to switch between limits, middle-click it to refresh, and set a keyboard shortcut, such as ⌃⌥U, to open the menu from anywhere.
 - **Zero-setup sign-in** with your Claude Code login, or a claude.ai session key kept in your Keychain.
 
 ## Requirements
@@ -77,7 +77,6 @@ To use a session key, sign in at claude.ai in your browser, open the developer t
 
 ## Differences from the GNOME version
 
-- **Scrolling over the icon** to switch limits and **middle-click to refresh** aren't available: macOS menu bar items don't get those events in SwiftUI. Pick the limit in **Settings → General**, and use the refresh button in the menu.
 - **The keyboard shortcut** is set in **Settings → General → Open the menu**. Click the button, then press the keys; it needs ⌘, ⌃ or ⌥ (or a function key). macOS SwiftUI has no API to open a menu bar window, so Headroom clicks its own menu bar item.
 - Settings live in the app's preferences (`defaults read io.github.bowenaguero.headroom`) rather than GSettings, and the history file is `~/Library/Application Support/Headroom/history.json`.
 

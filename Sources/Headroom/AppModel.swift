@@ -48,6 +48,8 @@ final class AppModel: ObservableObject {
     private let pathMonitor = NWPathMonitor()
     private var online = true
 
+    private let statusItemEvents = StatusItemEvents()
+
     private let scanner = LocalLogScanner()
     private let scanQueue = DispatchQueue(label: "Headroom.logs", qos: .utility)
     private var scanning = false
@@ -66,9 +68,13 @@ final class AppModel: ObservableObject {
         watchSystem()
         HotKeyCenter.shared.action = { Task { @MainActor in MenuBarToggle.toggle() } }
         HotKeyCenter.shared.register(prefs.toggleMenuShortcut)
-        if canNotify && prefs.notificationsEnabled {
-            UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
-        }
+        let prefs = self.prefs
+        statusItemEvents.scrollEnabled = { prefs.scrollToSwitch }
+        statusItemEvents.middleClickEnabled = { prefs.middleClickRefresh }
+        statusItemEvents.onScroll = { [weak self] in self?.cyclePanel($0) }
+        statusItemEvents.onMiddleClick = { [weak self] in self?.refresh() }
+        statusItemEvents.start()
+        requestNotifications()
         tickTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
@@ -143,8 +149,13 @@ final class AppModel: ObservableObject {
     /// Something the user changed in the settings that affects what is fetched.
     func settingsChanged(signIn: Bool) {
         if signIn {
+            // Another account's readings would read as a reset or a spike.
             result = nil
             error = nil
+            lastPercents = [:]
+            poll = PollState()
+            history = History()
+            saveHistory()
             refresh()
         } else {
             objectWillChange.send()
@@ -232,13 +243,23 @@ final class AppModel: ObservableObject {
             history = r.history
             if let reset = r.reset { resets[key] = reset }
         }
+        saveHistory()
+        return resets
+    }
+
+    private func saveHistory() {
         let data = history.serialized()
         let url = Self.historyURL
         ioQueue.async {
             try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try? data.write(to: url, options: .atomic)
         }
-        return resets
+    }
+
+    /// Asks macOS to allow alerts, if they are on. It only prompts once.
+    func requestNotifications() {
+        guard canNotify, prefs.notificationsEnabled else { return }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
     private func maybeNotify(_ usage: Usage, resets: [String: WindowReset]) {

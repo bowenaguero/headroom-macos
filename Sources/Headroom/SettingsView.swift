@@ -29,6 +29,8 @@ struct GeneralSettings: View {
     @AppStorage(PrefKey.showModels) private var showModels = true
     @AppStorage(PrefKey.localAnalytics) private var localAnalytics = true
     @AppStorage(PrefKey.localAnalyticsRange) private var localRange = LocalRange.today.rawValue
+    @AppStorage(PrefKey.scrollToSwitch) private var scrollToSwitch = true
+    @AppStorage(PrefKey.middleClickRefresh) private var middleClickRefresh = true
     @AppStorage(PrefKey.toggleMenuShortcut) private var shortcut = ""
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
@@ -56,6 +58,8 @@ struct GeneralSettings: View {
                 .disabled(!localAnalytics)
             }
             Section {
+                Toggle("Scroll over the icon to switch limits", isOn: $scrollToSwitch)
+                Toggle("Middle-click the icon to refresh", isOn: $middleClickRefresh)
                 LabeledContent("Open the menu") {
                     ShortcutRecorder(shortcut: $shortcut)
                 }
@@ -78,16 +82,30 @@ struct GeneralSettings: View {
 }
 
 struct AlertSettings: View {
+    @EnvironmentObject var model: AppModel
     @AppStorage(PrefKey.notificationsEnabled) private var notificationsEnabled = true
     @AppStorage(PrefKey.notifyThresholds) private var thresholds = Preferences.defaultThresholds
     @AppStorage(PrefKey.notifyReset) private var notifyReset = true
+    /// What is typed in the field; saved only once it is valid.
+    @State private var draft = Preferences.shared.thresholds.map(String.init).joined(separator: ", ")
+
+    private var draftIsValid: Bool { parseThresholds(draft) != nil }
 
     var body: some View {
         Form {
             Section {
                 Toggle("Usage alerts", isOn: $notificationsEnabled)
-                TextField("Alert at", text: $thresholds, prompt: Text(Preferences.defaultThresholds))
+                    .onChange(of: notificationsEnabled) { _ in model.requestNotifications() }
+                TextField("Alert at", text: $draft, prompt: Text(Preferences.defaultThresholds))
+                    .onChange(of: draft) { text in
+                        if parseThresholds(text) != nil { thresholds = text }
+                    }
                     .disabled(!notificationsEnabled)
+                if !draftIsValid {
+                    Text("Enter whole numbers from 1 to 100, separated by commas.")
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                }
                 Text("Percentages, separated by commas. Each alert fires once per climb, for the session and the weekly limit.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -168,6 +186,10 @@ struct AccountSettings: View {
 
     private func saveKey() {
         let key = keyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard key.hasPrefix("sk-ant-") else {
+            keyError = "Session keys start with “sk-ant-”."
+            return
+        }
         do {
             try KeychainCredentialStore.shared.saveSessionKey(key)
             Preferences.shared.organizationId = ""
