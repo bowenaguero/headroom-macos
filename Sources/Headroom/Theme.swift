@@ -96,7 +96,6 @@ extension Font {
         case semibold = "Geist-SemiBold"
     }
 
-    /// Don't add monospacedDigit(): with this font it switches to a heavier weight.
     static func geist(_ size: CGFloat, _ weight: GeistWeight = .regular) -> Font {
         .custom(weight.rawValue, fixedSize: size)
     }

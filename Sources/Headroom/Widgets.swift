@@ -179,7 +179,7 @@ struct LimitRow: View {
                     .layoutPriority(1)
             }
             Spacer(minLength: 0)
-            Text(value).font(.geist(13)).foregroundStyle(valueColor).fixedSize()
+            Text(value).monospacedDigit().foregroundStyle(valueColor).fixedSize()
         }
         .font(.geist(13))
     }
