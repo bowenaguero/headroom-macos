@@ -99,7 +99,7 @@ make app       # build dist/Headroom.app and dist/Headroom-macOS.zip
 Sources/HeadroomCore/   parsing, pace forecast, polling, history, Claude Code logs, HTTP client (Foundation only)
 Sources/Headroom/       the SwiftUI menu bar app: menu, settings, Keychain, notifications
                         (Theme.swift and Controls.swift hold the Geist colors, type and controls)
-Resources/Fonts/        Geist Sans and Geist Mono, bundled with the app
+Resources/Fonts/        Geist Sans, bundled with the app
 Tests/                  XCTest, ported from the GNOME extension's tests
 scripts/bundle.sh       builds and signs Headroom.app
 ```

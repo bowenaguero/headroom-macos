@@ -42,8 +42,8 @@ extension RingView {
         let r = min(size.width, size.height) / 2
         let radians = (360 * marker - 90) * Double.pi / 180
         let c = CGPoint(x: size.width / 2, y: size.height / 2)
-        let inner = r - lineWidth / 2 - 2
-        let outer = r + lineWidth / 2 + 2
+        let inner = r - lineWidth / 2 - 1
+        let outer = r + lineWidth / 2 + 1
         var p = Path()
         p.move(to: CGPoint(x: c.x + inner * CGFloat(cos(radians)), y: c.y + inner * CGFloat(sin(radians))))
         p.addLine(to: CGPoint(x: c.x + outer * CGFloat(cos(radians)), y: c.y + outer * CGFloat(sin(radians))))
@@ -94,43 +94,41 @@ struct SparklineView: View {
     }
 
     private func draw(_ ctx: inout GraphicsContext, size: CGSize) {
-        let w = size.width, h = size.height
-        let point = { (x: Double, y: Double) in CGPoint(x: x * w, y: h - y * h) }
+        // Room for the stroke, so the line isn't clipped at 0% or 100%.
+        let pad = 1.5
+        let w = size.width - 2 * pad, h = size.height - 2 * pad
+        let point = { (x: Double, y: Double) in CGPoint(x: pad + x * w, y: pad + h - y * h) }
+        let line = { (x0: Double, y0: Double, x1: Double, y1: Double) in
+            Path { p in
+                p.move(to: point(x0, y0))
+                p.addLine(to: point(x1, y1))
+            }
+        }
 
         // Baseline and the 100% guide.
-        var guides = Path()
-        guides.move(to: CGPoint(x: 0, y: h - 0.5))
-        guides.addLine(to: CGPoint(x: w, y: h - 0.5))
-        guides.move(to: CGPoint(x: 0, y: 0.5))
-        guides.addLine(to: CGPoint(x: w, y: 0.5))
-        ctx.stroke(guides, with: .color(Theme.gray400), lineWidth: 1)
+        ctx.stroke(line(0, 0, 1, 0), with: .color(Theme.gray400), lineWidth: 1)
+        ctx.stroke(line(0, 1, 1, 1), with: .color(Theme.gray400), style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
 
         if let nowX {
-            var line = Path()
-            line.move(to: CGPoint(x: nowX * w, y: 0))
-            line.addLine(to: CGPoint(x: nowX * w, y: h))
-            ctx.stroke(line, with: .color(Theme.gray500), lineWidth: 1)
+            ctx.stroke(line(nowX, 0, nowX, 1), with: .color(Theme.gray500), lineWidth: 1)
         }
 
         for seg in segments where !seg.isEmpty {
             var area = Path()
-            area.move(to: CGPoint(x: seg[0].x * w, y: h))
+            area.move(to: point(seg[0].x, 0))
             for p in seg { area.addLine(to: point(p.x, p.y)) }
-            area.addLine(to: CGPoint(x: seg[seg.count - 1].x * w, y: h))
+            area.addLine(to: point(seg[seg.count - 1].x, 0))
             area.closeSubpath()
             ctx.fill(area, with: .color(color.opacity(0.1)))
 
-            var line = Path()
-            line.move(to: point(seg[0].x, seg[0].y))
-            for p in seg.dropFirst() { line.addLine(to: point(p.x, p.y)) }
-            ctx.stroke(line, with: .color(color), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+            var curve = Path()
+            curve.move(to: point(seg[0].x, seg[0].y))
+            for p in seg.dropFirst() { curve.addLine(to: point(p.x, p.y)) }
+            ctx.stroke(curve, with: .color(color), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
         }
 
         if let projection, let last = segments.last?.last {
-            var dash = Path()
-            dash.move(to: point(last.x, last.y))
-            dash.addLine(to: point(projection.x, projection.y))
-            ctx.stroke(dash, with: .color(color.opacity(0.7)), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
+            ctx.stroke(line(last.x, last.y, projection.x, projection.y), with: .color(color.opacity(0.7)), style: StrokeStyle(lineWidth: 1.1, dash: [4, 4]))
         }
     }
 }
@@ -142,7 +140,7 @@ struct SectionTitle: View {
 
     var body: some View {
         HStack {
-            Text(text).font(.geist(12, .medium)).foregroundStyle(Theme.gray900)
+            Text(text).font(.geist(13, .medium))
             Spacer()
             if !meta.isEmpty {
                 Text(meta).font(.geist(12)).foregroundStyle(Theme.gray900)
@@ -151,7 +149,7 @@ struct SectionTitle: View {
     }
 }
 
-/// A row with a name, a value and a bar under them.
+/// A row with a name, a bar and a value.
 struct LimitRow: View {
     var name: String
     var value: String
@@ -160,18 +158,29 @@ struct LimitRow: View {
     var valueColor: Color = Theme.gray1000
     var marker: Double?
     var showMeter = true
+    /// Fixes the name's width and cuts off longer ones; nil fits the name.
+    var nameWidth: CGFloat?
+    var meterWidth: CGFloat = 150
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(name).font(.geist(13)).lineLimit(1)
-                Spacer()
-                Text(value).font(.geist(13, .medium).monospacedDigit()).foregroundStyle(valueColor)
+        HStack(spacing: 12) {
+            Group {
+                if let nameWidth {
+                    Text(name).lineLimit(1).frame(width: nameWidth, alignment: .leading)
+                } else {
+                    Text(name).fixedSize().frame(minWidth: 84, alignment: .leading)
+                }
             }
+            .foregroundStyle(Theme.gray900)
             if showMeter {
                 MeterView(fraction: fraction, color: color, marker: marker)
+                    .frame(minWidth: 60, maxWidth: meterWidth)
+                    .layoutPriority(1)
             }
+            Spacer(minLength: 0)
+            Text(value).monospacedDigit().foregroundStyle(valueColor).fixedSize()
         }
+        .font(.geist(13))
     }
 }
 
@@ -184,11 +193,10 @@ struct Rule: View {
 
 /// A part of the menu, under a hairline that runs edge to edge.
 struct MenuSection<Content: View>: View {
-    var spacing: CGFloat = 16
     @ViewBuilder var content: Content
 
     var body: some View {
-        VStack(alignment: .leading, spacing: spacing) { content }
+        VStack(alignment: .leading, spacing: 8) { content }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(16)
             .overlay(alignment: .top) { Rule() }

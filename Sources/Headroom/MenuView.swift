@@ -22,14 +22,15 @@ struct MenuView: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             if let message = model.message {
-                MenuSection { MessageView(message: message) }
+                MessageView(message: message)
             } else if let primary = model.primary {
-                MenuSection {
-                    if model.stale { staleNotice }
+                if model.stale { staleNotice }
+                VStack(alignment: .leading, spacing: 16) {
                     hero(primary)
-                        .opacity(model.stale ? 0.65 : 1)
                     historyChart(primary)
                 }
+                .padding(EdgeInsets(top: 12, leading: 16, bottom: 16, trailing: 16))
+                .opacity(model.stale ? 0.6 : 1)
                 details(primary)
             }
             localSection
@@ -37,7 +38,8 @@ struct MenuView: View {
         }
         .foregroundStyle(Theme.gray1000)
         .background(Theme.background100)
-        .frame(width: 336)
+        // Spend needs room for two amounts.
+        .frame(width: model.usage?.extra?.limit == nil ? 360 : 392)
         .onAppear { model.menuOpened() }
     }
 
@@ -48,9 +50,9 @@ struct MenuView: View {
             Text("Headroom").font(.geist(14, .semibold)).tracking(-0.28)
             if let plan = model.result?.plan, !plan.isEmpty {
                 Text(plan.prefix(1).uppercased() + plan.dropFirst())
-                    .font(.geist(11, .medium))
+                    .font(.geist(12, .medium))
                     .padding(.horizontal, 8)
-                    .frame(height: 20)
+                    .padding(.vertical, 1)
                     .background(Capsule().fill(Theme.gray200))
             }
             Spacer()
@@ -69,9 +71,7 @@ struct MenuView: View {
                 SettingsButton()
             }
         }
-        .padding(.leading, 16)
-        .padding(.trailing, 10)
-        .frame(height: 48)
+        .padding(EdgeInsets(top: 12, leading: 16, bottom: 4, trailing: 12))
     }
 
     private var staleNotice: some View {
@@ -80,12 +80,14 @@ struct MenuView: View {
             Text(model.error?.auth == true ? "Signed out. Showing your last reading" : "Offline. Showing your last reading")
             Spacer(minLength: 0)
         }
-        .font(.geist(12, .medium))
+        .font(.geist(13))
         .foregroundStyle(Theme.amber900)
         .padding(.horizontal, 12)
-        .frame(height: 32)
+        .padding(.vertical, 8)
         .background(RoundedRectangle(cornerRadius: Theme.controlRadius).fill(Theme.amber100))
         .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).strokeBorder(Theme.amber400))
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
     }
 
     // MARK: Hero
@@ -132,35 +134,35 @@ struct MenuView: View {
         let forecastLine = state == .cool || state == .steady
         let shown = showRemaining ? max(0, 100 - primary.percent) : primary.percent
 
-        return HStack(spacing: 16) {
+        return HStack(spacing: 20) {
             ZStack {
                 RingView(fraction: primary.percent / 100, color: Theme.fill(primary.percent, colors: colors),
                          marker: elapsedFraction(primary.resetsAt, lengthHours: primary.hours, now: now))
                 VStack(spacing: 0) {
                     Text("\(Int(shown.rounded()))%")
-                        .font(.geist(24, .semibold).monospacedDigit())
-                        .tracking(-0.96)
+                        .font(.geist(28, .semibold).monospacedDigit())
+                        .tracking(-1.1)
                     Text(showRemaining ? "left" : "used")
                         .font(.geist(12))
                         .foregroundStyle(Theme.gray900)
                 }
             }
-            .frame(width: 96, height: 96)
+            .frame(width: 104, height: 104)
 
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(primary.kind == .session ? "Current session" : primary.kind == .weekly ? "This week" : "This month")
-                    .font(.geist(12, .medium))
+                    .font(.geist(13))
                     .foregroundStyle(Theme.gray900)
                 Text(headline)
-                    .font(.geist(16, .semibold))
-                    .tracking(-0.32)
+                    .font(.geist(20, .semibold))
+                    .tracking(-0.4)
                     .foregroundStyle(headlineColor)
                     .fixedSize(horizontal: false, vertical: true)
                 if !detail.isEmpty {
                     Text(detail).font(.geist(13)).foregroundStyle(Theme.gray900)
                 }
                 if !pace.isEmpty {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 8) {
                         if forecastLine {
                             Circle()
                                 .fill(state == .cool ? Theme.green700 : Theme.blue700)
@@ -170,7 +172,7 @@ struct MenuView: View {
                             .font(.geist(13))
                             .foregroundStyle(forecastLine ? Theme.gray1000 : Theme.gray900)
                     }
-                    .padding(.top, 2)
+                    .padding(.top, 8)
                 }
             }
             Spacer(minLength: 0)
@@ -188,14 +190,17 @@ struct MenuView: View {
         let points = segments.reduce(0) { $0 + $1.count }
         if points < 2 {
             Text("The chart fills in as Headroom checks your usage")
-                .font(.geist(12))
+                .font(.geist(13))
                 .foregroundStyle(Theme.gray900)
         } else {
             let nowX = primary.resetsAt != nil ? elapsedFraction(primary.resetsAt, lengthHours: primary.hours, now: now) : 1
             let projection = Self.projection(primary, rate: rate, nowX: nowX, now: now)
-            VStack(alignment: .leading, spacing: 8) {
+            VStack(alignment: .leading, spacing: 4) {
+                SparklineView(segments: segments, nowX: primary.resetsAt != nil ? nowX : nil, projection: projection,
+                              color: Theme.fill(primary.percent, colors: colors))
+                    .frame(height: 44)
                 HStack {
-                    Text("History")
+                    Text(primary.kind == .session ? "This session" : primary.kind == .weekly ? "This week" : "This month")
                     Spacer()
                     if primary.kind == .monthly, let extra = model.usage?.extra, let limit = extra.limit {
                         Text(formatSpendRate(rate, limit: limit, currency: extra.currency))
@@ -205,9 +210,6 @@ struct MenuView: View {
                 }
                 .font(.geist(12))
                 .foregroundStyle(Theme.gray900)
-                SparklineView(segments: segments, nowX: primary.resetsAt != nil ? nowX : nil, projection: projection,
-                              color: Theme.fill(primary.percent, colors: colors))
-                    .frame(height: 56)
             }
         }
     }
@@ -229,47 +231,56 @@ struct MenuView: View {
             let fmt = { (p: Double) in showRemaining ? "\(Int(max(0, 100 - p).rounded()))% left" : "\(Int(p.rounded()))%" }
             let weeklyRow = usage.weekly != nil && primary.kind != .weekly
             let modelRows = showModels ? usage.models : []
-            if weeklyRow || !modelRows.isEmpty {
-                let reset = usage.weekly?.resetsAt ?? usage.models.first?.resetsAt
-                MenuSection(spacing: 12) {
-                    SectionTitle(text: "Weekly limits", meta: reset.map { "Resets \(formatClock($0, now: now))" } ?? "")
-                    if weeklyRow, let w = usage.weekly {
-                        LimitRow(name: "All models", value: fmt(w.percent), fraction: w.percent / 100,
-                                 color: Theme.fill(w.percent, colors: colors), valueColor: Theme.text(w.percent, colors: colors),
-                                 marker: elapsedFraction(w.resetsAt, lengthHours: weekHours, now: now))
+            let weekly = weeklyRow || !modelRows.isEmpty
+            if weekly || usage.extra != nil {
+                MenuSection {
+                    if weekly {
+                        let reset = usage.weekly?.resetsAt ?? usage.models.first?.resetsAt
+                        SectionTitle(text: "Weekly limits", meta: reset.map { "Resets \(formatClock($0, now: now))" } ?? "")
+                        if weeklyRow, let w = usage.weekly {
+                            LimitRow(name: "All models", value: fmt(w.percent), fraction: w.percent / 100,
+                                     color: Theme.fill(w.percent, colors: colors), valueColor: Theme.text(w.percent, colors: colors),
+                                     marker: elapsedFraction(w.resetsAt, lengthHours: weekHours, now: now))
+                        }
+                        ForEach(modelRows, id: \.key) { m in
+                            LimitRow(name: m.label, value: fmt(m.percent), fraction: m.percent / 100,
+                                     color: Theme.fill(m.percent, colors: colors), valueColor: Theme.text(m.percent, colors: colors),
+                                     marker: elapsedFraction(m.resetsAt, lengthHours: weekHours, now: now))
+                        }
                     }
-                    ForEach(modelRows, id: \.key) { m in
-                        LimitRow(name: m.label, value: fmt(m.percent), fraction: m.percent / 100,
-                                 color: Theme.fill(m.percent, colors: colors), valueColor: Theme.text(m.percent, colors: colors),
-                                 marker: elapsedFraction(m.resetsAt, lengthHours: weekHours, now: now))
+                    if let extra = usage.extra {
+                        spend(extra, primary: primary)
+                            .padding(.top, weekly ? 8 : 0)
                     }
                 }
             }
-            if let extra = usage.extra, let limit = extra.limit, primary.kind == .monthly, let resetsAt = primary.resetsAt {
+        }
+    }
+
+    @ViewBuilder
+    private func spend(_ extra: ExtraUsage, primary: PrimaryWindow) -> some View {
+        let now = model.now
+        VStack(alignment: .leading, spacing: 8) {
+            if let limit = extra.limit, primary.kind == .monthly, let resetsAt = primary.resetsAt {
                 // The month in detail, laid out like the weekly limits.
-                MenuSection(spacing: 12) {
-                    SectionTitle(text: "Monthly spend", meta: "Resets \(formatResetDate(resetsAt))")
-                    LimitRow(name: "Spent",
-                             value: "\(formatMoney(extra.used, currency: extra.currency)) of \(formatMoneyCompact(limit, currency: extra.currency))",
-                             fraction: primary.percent / 100, color: Theme.fill(primary.percent, colors: colors),
-                             valueColor: Theme.text(primary.percent, colors: colors),
-                             marker: elapsedFraction(resetsAt, lengthHours: primary.hours, now: now))
-                    if let budget = dailyBudget(extra, resetsAt: resetsAt, now: now) {
-                        LimitRow(name: "To last the month",
-                                 value: "\(formatMoney(budget, currency: extra.currency)) a day",
-                                 fraction: 0, color: .clear, valueColor: Theme.gray900, showMeter: false)
-                    }
+                SectionTitle(text: "Monthly spend", meta: "Resets \(formatResetDate(resetsAt))")
+                LimitRow(name: "Spent",
+                         value: "\(formatMoney(extra.used, currency: extra.currency)) of \(formatMoneyCompact(limit, currency: extra.currency))",
+                         fraction: primary.percent / 100, color: Theme.fill(primary.percent, colors: colors),
+                         valueColor: Theme.text(primary.percent, colors: colors),
+                         marker: elapsedFraction(resetsAt, lengthHours: primary.hours, now: now))
+                if let budget = dailyBudget(extra, resetsAt: resetsAt, now: now) {
+                    LimitRow(name: "To last the month", value: "\(formatMoney(budget, currency: extra.currency)) a day",
+                             fraction: 0, color: .clear, showMeter: false)
                 }
-            } else if let extra = usage.extra {
+            } else {
                 let pct = extra.limit.map { extra.used / $0 * 100 } ?? 0
-                MenuSection(spacing: 12) {
-                    SectionTitle(text: "Extra usage")
-                    LimitRow(name: "This month",
-                             value: extra.limit.map { "\(formatMoney(extra.used, currency: extra.currency)) of \(formatMoney($0, currency: extra.currency))" }
-                                 ?? formatMoney(extra.used, currency: extra.currency),
-                             fraction: pct / 100, color: Theme.fill(pct, colors: colors),
-                             valueColor: Theme.text(pct, colors: colors), showMeter: extra.limit != nil)
-                }
+                SectionTitle(text: "Extra usage")
+                LimitRow(name: "This month",
+                         value: extra.limit.map { "\(formatMoney(extra.used, currency: extra.currency)) of \(formatMoney($0, currency: extra.currency))" }
+                             ?? formatMoney(extra.used, currency: extra.currency),
+                         fraction: pct / 100, color: Theme.fill(pct, colors: colors),
+                         valueColor: Theme.text(pct, colors: colors), showMeter: extra.limit != nil)
             }
         }
     }
@@ -281,7 +292,7 @@ struct MenuView: View {
         if localAnalytics, let ledger = model.ledger, ledger.size > 0 {
             let range = LocalRange(rawValue: localRange) ?? .today
             let s = ledger.summarize(since: rangeStart(range, now: model.now))
-            MenuSection(spacing: 12) {
+            MenuSection {
                 HStack {
                     SectionTitle(text: "Claude Code")
                     GeistSegments(title: "Claude Code period", selection: $localRange,
@@ -293,7 +304,7 @@ struct MenuView: View {
                         .foregroundStyle(Theme.gray900)
                 } else {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(formatCost(s.cost)).font(.geist(20, .semibold).monospacedDigit()).tracking(-0.8)
+                        Text(formatCost(s.cost)).font(.geist(16, .semibold).monospacedDigit()).tracking(-0.32)
                         Text(s.unpriced > 0 ? "est. at API prices, some models unpriced" : "est. at API prices")
                             .font(.geist(12)).foregroundStyle(Theme.gray900)
                         Spacer()
@@ -301,14 +312,14 @@ struct MenuView: View {
                     }
                     let top = s.projects.first?.cost ?? 0
                     let topTokens = s.projects.first?.tokens ?? 0
-                    ForEach(s.projects.prefix(4), id: \.key) { p in
+                    ForEach(s.projects.prefix(3), id: \.key) { p in
                         LimitRow(name: p.label,
                                  value: top > 0 ? formatCost(p.cost) : formatTokens(p.tokens),
                                  fraction: top > 0 ? p.cost / top : (topTokens > 0 ? p.tokens / topTokens : 0),
-                                 color: Theme.gray700)
+                                 color: Theme.gray700, nameWidth: 96, meterWidth: 110)
                     }
-                    if s.projects.count > 4 {
-                        let more = s.projects.count - 4
+                    if s.projects.count > 3 {
+                        let more = s.projects.count - 3
                         Text("and \(more) more project\(more == 1 ? "" : "s")").font(.geist(12)).foregroundStyle(Theme.gray900)
                     }
                     Text(s.models.prefix(3).map { "\($0.label) \($0.cost > 0 ? formatCost($0.cost) : formatTokens($0.tokens))" }
@@ -336,8 +347,9 @@ struct MenuView: View {
             .foregroundStyle(Theme.gray900)
             .lineLimit(1)
             Spacer(minLength: 0)
-            Button("Usage page") { openURL(Self.usagePage) }
-                .buttonStyle(GeistButtonStyle(kind: .tertiary))
+            Button("Usage page ↗") { openURL(Self.usagePage) }
+                .buttonStyle(GeistButtonStyle(kind: .link))
+                .accessibilityLabel("Open the usage page")
                 .accessibilityAddTraits(.isLink)
             Button("Quit") { NSApp.terminate(nil) }
                 .buttonStyle(GeistButtonStyle(kind: .tertiary))
@@ -356,35 +368,37 @@ struct MessageView: View {
     var message: MenuMessage
 
     var body: some View {
-        VStack(spacing: 16) {
+        VStack(spacing: 4) {
             Image(systemName: message.symbol)
-                .font(.system(size: 16))
+                .font(.system(size: 18))
                 .foregroundStyle(message.tone == .warn ? Theme.amber900 : Theme.gray900)
-                .frame(width: 40, height: 40)
+                .frame(width: 48, height: 48)
                 .overlay(RoundedRectangle(cornerRadius: Theme.controlRadius).strokeBorder(Theme.gray400))
-            VStack(spacing: 4) {
-                Text(message.title).font(.geist(14, .semibold)).tracking(-0.28)
-                if !message.body.isEmpty {
-                    Text(message.body).font(.geist(13)).foregroundStyle(Theme.gray900)
-                }
-                if !message.detail.isEmpty {
-                    Text(message.detail).font(.geist(12)).foregroundStyle(Theme.gray900).padding(.top, 4)
-                }
+                .padding(.bottom, 12)
+            Text(message.title).font(.geist(16, .semibold)).tracking(-0.32)
+            Group {
+                if !message.body.isEmpty { Text(message.body).font(.geist(14)) }
+                if !message.detail.isEmpty { Text(message.detail).font(.geist(12)) }
             }
-            .multilineTextAlignment(.center)
+            .foregroundStyle(Theme.gray900)
             .lineSpacing(2)
             .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: 296)
             if let action = message.action {
-                switch action.kind {
-                case .retry:
-                    Button(action.label) { model.refresh() }.buttonStyle(GeistButtonStyle(kind: .primary))
-                case .openSettings:
-                    SettingsButton(label: action.label)
+                Group {
+                    switch action.kind {
+                    case .retry:
+                        Button(action.label) { model.refresh() }.buttonStyle(GeistButtonStyle(kind: .primary))
+                    case .openSettings:
+                        SettingsButton(label: action.label)
+                    }
                 }
+                .padding(.top, 16)
             }
         }
+        .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 16)
+        .padding(EdgeInsets(top: 24, leading: 16, bottom: 32, trailing: 16))
     }
 }
 

@@ -11,50 +11,58 @@ import SwiftUI
 struct SettingsView: View {
     enum Page: String, CaseIterable {
         case general = "General", alerts = "Alerts", account = "Account"
+
+        var symbol: String {
+            switch self {
+            case .general: return "wrench.and.screwdriver.fill"
+            case .alerts: return "bell"
+            case .account: return "person.2.fill"
+            }
+        }
     }
 
     @State var page = Page.general
+    var height: CGFloat = 640
 
     var body: some View {
         VStack(spacing: 0) {
             tabs
-            Group {
-                switch page {
-                case .general: GeneralSettings()
-                case .alerts: AlertSettings()
-                case .account: AccountSettings()
+            ScrollView {
+                Group {
+                    switch page {
+                    case .general: GeneralSettings()
+                    case .alerts: AlertSettings()
+                    case .account: AccountSettings()
+                    }
                 }
+                .padding(28)
             }
-            .padding(24)
         }
-        .frame(width: 520)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: 596, height: height)
         .foregroundStyle(Theme.gray1000)
         .background(Theme.background200)
         .onAppear { NSApp.activate(ignoringOtherApps: true) }
     }
 
-    /// Tabs, with a line under the open one.
     private var tabs: some View {
-        HStack(spacing: 24) {
+        HStack(spacing: 8) {
             ForEach(Page.allCases, id: \.self) { item in
                 let on = item == page
                 Button {
                     page = item
                 } label: {
-                    Text(item.rawValue)
-                        .font(.geist(14, on ? .medium : .regular))
-                        .foregroundStyle(on ? Theme.gray1000 : Theme.gray900)
-                        .frame(height: 44)
-                        .overlay(alignment: .bottom) { if on { Theme.gray1000.frame(height: 2) } }
+                    Label(item.rawValue, systemImage: item.symbol)
+                        .font(.geist(14, .medium))
+                        .frame(width: 116, height: 32)
+                        .background(RoundedRectangle(cornerRadius: Theme.controlRadius).fill(on ? Theme.gray200 : .clear))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(on ? .isSelected : [])
             }
-            Spacer()
         }
-        .padding(.horizontal, 24)
+        .frame(maxWidth: .infinity)
+        .frame(height: 48)
         .background(alignment: .bottom) { Rule() }
         .background(Theme.background100)
     }
@@ -74,27 +82,28 @@ struct GeneralSettings: View {
     @State private var loginError: String?
 
     var body: some View {
-        VStack(spacing: 24) {
+        VStack(spacing: 32) {
             SettingsCard(title: "Menu bar") {
                 SettingsRow(title: "Style", first: true) {
                     GeistSelect(title: "Style", selection: $panelMode, options: PanelMode.allCases.map { ($0.rawValue, $0.title) })
                 }
-                SettingsRow(title: "Limit") {
+                SettingsRow(title: "Limit", help: "Automatic shows the session") {
                     GeistSelect(title: "Limit", selection: $panelLimit, options: panelLimitOptions().map { ($0.value, $0.title) })
                 }
-                SettingsRow(title: "Show what’s left") {
+                SettingsRow(title: "Show what’s left", help: "Count down from 100% instead of up from 0%") {
                     GeistSwitch(title: "Show what’s left", isOn: $showRemaining)
                 }
-                SettingsRow(title: "Warning colors") {
+                SettingsRow(title: "Warning colors", help: "Turn amber, orange and red from 75%, here and in the menu") {
                     GeistSwitch(title: "Warning colors", isOn: $colorIndicator)
                 }
             }
             SettingsCard(title: "Menu") {
-                SettingsRow(title: "Per-model limits", first: true) {
+                SettingsRow(title: "Per-model limits", help: "List the weekly limit of each model under the weekly total", first: true) {
                     GeistSwitch(title: "Per-model limits", isOn: $showModels)
                 }
-                SettingsRow(title: "Claude Code usage by project") {
-                    GeistSwitch(title: "Claude Code usage by project", isOn: $localAnalytics)
+                SettingsRow(title: "Claude Code usage",
+                            help: "Tokens and estimated cost by project, read from Claude Code’s logs. Only counts and names are kept, and nothing leaves this Mac") {
+                    GeistSwitch(title: "Claude Code usage", isOn: $localAnalytics)
                         .onChange(of: localAnalytics) { on in if on { model.scanLocal() } }
                 }
                 SettingsRow(title: "Claude Code period") {
@@ -104,11 +113,13 @@ struct GeneralSettings: View {
                         .opacity(localAnalytics ? 1 : 0.5)
                 }
             }
-            SettingsCard(title: "Shortcuts and login") {
-                SettingsRow(title: "Open the menu", first: true) {
+            SettingsCard(title: "Shortcuts") {
+                SettingsRow(title: "Open the menu", help: "Keyboard shortcut, from anywhere", first: true) {
                     ShortcutRecorder(shortcut: $shortcut)
                 }
-                SettingsRow(title: "Open at login") {
+            }
+            SettingsCard(title: "Startup") {
+                SettingsRow(title: "Open at login", first: true) {
                     GeistSwitch(title: "Open at login", isOn: $launchAtLogin)
                         .onChange(of: launchAtLogin) { on in
                             do {
@@ -135,20 +146,13 @@ struct AlertSettings: View {
     @AppStorage(PrefKey.notifyReset) private var notifyReset = true
 
     var body: some View {
-        SettingsCard(title: "Alerts") {
-            SettingsRow(title: "Usage alerts", first: true) {
+        SettingsCard(title: "Notifications", help: "For the session and the weekly limit. Each alert fires once per climb.") {
+            SettingsRow(title: "Usage alerts", help: "Notify as usage crosses each threshold", first: true) {
                 GeistSwitch(title: "Usage alerts", isOn: $notificationsEnabled)
             }
-            SettingsRow(title: "Alert at",
-                        help: "Percentages, separated by commas. Each alert fires once per climb, for the session and the weekly limit.") {
-                TextField("Alert at", text: $thresholds, prompt: Text(Preferences.defaultThresholds))
-                    .font(.geist(13).monospacedDigit())
-                    .geistField()
-                    .frame(width: 136)
-                    .disabled(!notificationsEnabled)
-            }
-            SettingsRow(title: "Fresh-again alerts",
-                        help: "Tells you when a limit you’d pushed past your lowest alert resets.") {
+            SettingsField(title: "Thresholds, in percent", text: $thresholds, prompt: Preferences.defaultThresholds)
+                .disabled(!notificationsEnabled)
+            SettingsRow(title: "Fresh-again alerts", help: "Notify when a limit resets after you passed the lowest threshold") {
                 GeistSwitch(title: "Fresh-again alerts", isOn: $notifyReset)
                     .disabled(!notificationsEnabled)
             }
@@ -163,14 +167,16 @@ struct AccountSettings: View {
     @AppStorage(PrefKey.refreshInterval) private var refreshInterval = 300.0
     @AppStorage(PrefKey.adaptiveRefresh) private var adaptive = true
     @State private var keyInput = ""
+    @State private var showKey = false
     @State private var hasKey = KeychainCredentialStore.shared.hasSessionKey()
     @State private var keyError: String?
 
     private var minutes: Int { Int(refreshInterval / 60) }
 
     var body: some View {
-        VStack(spacing: 24) {
-            SettingsCard(title: "Sign in") {
+        VStack(spacing: 32) {
+            SettingsCard(title: "Sign in",
+                         help: "Automatic uses your Claude Code login when there is one, and a claude.ai session key otherwise.") {
                 SettingsRow(title: "Sign in with", first: true) {
                     GeistSelect(title: "Sign in with", selection: $authSource, options: [
                         (AuthSource.auto.rawValue, "Automatic"),
@@ -179,50 +185,46 @@ struct AccountSettings: View {
                     ])
                     .onChange(of: authSource) { _ in model.settingsChanged(signIn: true) }
                 }
-                SettingsRow(title: "Claude Code folder",
-                            help: "Headroom reads Claude Code’s login from your Keychain, or from .credentials.json in this folder. It never changes it.") {
-                    TextField("Claude Code folder", text: $configDir, prompt: Text("~/.claude"))
-                        .font(.geistMono(12))
-                        .onSubmit { model.settingsChanged(signIn: true) }
-                        .geistField()
-                        .frame(width: 176)
+            }
+            SettingsCard(title: "Claude Code",
+                         help: "Headroom reads your login from the Keychain, or from .credentials.json in this folder, and never changes it. Leave it blank for ~/.claude.") {
+                SettingsField(title: "Claude Code folder", text: $configDir, prompt: "~/.claude", first: true) {
+                    model.settingsChanged(signIn: true)
                 }
             }
-            SettingsCard(title: "claude.ai session key") {
-                VStack(alignment: .leading, spacing: 8) {
-                    if hasKey {
-                        HStack(spacing: 8) {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.green700)
-                            Text("A session key is saved in your Keychain").font(.geist(13))
-                            Spacer()
-                            Button("Remove", role: .destructive) { removeKey() }
-                                .buttonStyle(GeistButtonStyle())
-                        }
-                    } else {
-                        HStack(spacing: 8) {
-                            SecureField("Session key", text: $keyInput, prompt: Text("sk-ant-…"))
-                                .font(.geistMono(12))
-                                .geistField()
+            SettingsCard(title: "claude.ai session key",
+                         help: "Sign in at claude.ai, open the browser’s developer tools, and copy the value of the “sessionKey” cookie. The key is kept in your Keychain. Treat it like a password.") {
+                if hasKey {
+                    SettingsRow(title: "Session key", help: "Saved in your Keychain", first: true) {
+                        Button("Remove", role: .destructive) { removeKey() }
+                            .buttonStyle(GeistButtonStyle())
+                    }
+                } else {
+                    SettingsField(title: "Session key", text: $keyInput, prompt: "sk-ant-…", first: true, secure: !showKey, onSubmit: saveKey) {
+                        Button { showKey.toggle() } label: { Image(systemName: showKey ? "eye.slash" : "eye") }
+                            .buttonStyle(GeistButtonStyle(kind: .icon))
+                            .accessibilityLabel(showKey ? "Hide the key" : "Show the key")
+                        if !keyInput.trimmingCharacters(in: .whitespaces).isEmpty {
                             Button("Save") { saveKey() }
                                 .buttonStyle(GeistButtonStyle(kind: .primary))
-                                .disabled(keyInput.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
-                        SettingsHelp(text: "Copy the sessionKey cookie from claude.ai in your browser’s developer tools. Treat it like a password.")
-                    }
-                    if let keyError {
-                        SettingsHelp(text: keyError, isError: true)
                     }
                 }
-                .padding(16)
+                if let keyError {
+                    SettingsHelp(text: keyError, isError: true)
+                        .padding(.horizontal, 16)
+                        .padding(.bottom, 12)
+                }
             }
-            SettingsCard(title: "Refresh") {
-                SettingsRow(title: "Check every", first: true) {
+            SettingsCard(title: "Checking",
+                         help: "After a failed check Headroom waits longer each time, and it waits out a rate limit from Claude.") {
+                SettingsRow(title: "Check every", help: "Time between checks, at the normal pace", first: true) {
                     GeistStepper(title: "Check every", value: $refreshInterval,
                                  range: Polling.minInterval...Polling.maxInterval, step: 60, label: "\(minutes) min")
                         .onChange(of: refreshInterval) { _ in model.settingsChanged(signIn: false) }
                 }
                 SettingsRow(title: "Adapt to activity",
-                            help: "Checks up to 4× as often near a limit or while usage climbs, and up to 4× less often when nothing changes or you’re away.") {
+                            help: "Check up to 4× as often near a limit or while usage climbs, and up to 4× less often when nothing changes or you’re away. Never more than once a minute") {
                     GeistSwitch(title: "Adapt to activity", isOn: $adaptive)
                         .onChange(of: adaptive) { _ in model.settingsChanged(signIn: false) }
                 }
@@ -232,6 +234,7 @@ struct AccountSettings: View {
 
     private func saveKey() {
         let key = keyInput.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return }
         do {
             try KeychainCredentialStore.shared.saveSessionKey(key)
             Preferences.shared.organizationId = ""

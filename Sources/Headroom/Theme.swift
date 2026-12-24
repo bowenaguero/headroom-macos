@@ -15,14 +15,19 @@ extension NSColor {
         self.init(srgbRed: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255,
                   blue: CGFloat(hex & 0xff) / 255, alpha: 1)
     }
+
+    /// A color with a light and a dark value.
+    convenience init(light: UInt32, dark: UInt32) {
+        self.init(name: nil) { appearance in
+            NSColor(hex: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)
+        }
+    }
 }
 
 extension Color {
     /// A color with a light and a dark value.
     init(light: UInt32, dark: UInt32) {
-        self.init(nsColor: NSColor(name: nil) { appearance in
-            NSColor(hex: appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light)
-        })
+        self.init(nsColor: NSColor(light: light, dark: dark))
     }
 }
 
@@ -72,13 +77,14 @@ enum Theme {
         }
     }
 
-    /// Tones for the menu bar, readable on light and dark bars.
+    /// Tones for the menu bar, readable on light and dark bars. They resolve
+    /// when the icon is drawn.
     static func menuBar(_ percent: Double) -> NSColor? {
         switch severity(percent) {
         case .ok: return nil
-        case .warn: return NSColor(hex: 0xffae00)
-        case .high: return NSColor(hex: 0xff9300)
-        case .critical: return NSColor(hex: 0xf13242)
+        case .warn: return NSColor(light: 0xaa4d00, dark: 0xffae00)
+        case .high: return NSColor(light: 0xaa4d00, dark: 0xff9300)
+        case .critical: return NSColor(light: 0xd8001b, dark: 0xff565f)
         }
     }
 }
@@ -92,11 +98,6 @@ extension Font {
 
     static func geist(_ size: CGFloat, _ weight: GeistWeight = .regular) -> Font {
         .custom(weight.rawValue, fixedSize: size)
-    }
-
-    /// For keys and codes only.
-    static func geistMono(_ size: CGFloat) -> Font {
-        .custom("GeistMono-Regular", fixedSize: size)
     }
 }
 

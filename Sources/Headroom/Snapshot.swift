@@ -80,7 +80,7 @@ enum Snapshot {
         let model = AppModel(preview: nil)
         for page in SettingsView.Page.allCases {
             for scheme in [ColorScheme.light, .dark] {
-                write(SettingsView(page: page).environmentObject(model).environment(\.colorScheme, scheme),
+                write(SettingsView(page: page, height: 860).environmentObject(model).environment(\.colorScheme, scheme),
                       appearance: NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!,
                       to: dir.appendingPathComponent("settings-\(page.rawValue.lowercased())-\(scheme == .dark ? "dark" : "light").png"))
             }

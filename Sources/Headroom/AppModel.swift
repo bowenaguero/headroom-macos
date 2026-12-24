@@ -352,7 +352,7 @@ final class AppModel: ObservableObject {
         if primary != nil { return nil }
         if let error, error.auth {
             return MenuMessage(symbol: "key.fill", tone: .accent, title: "Sign in to see your usage",
-                               body: error.message, action: ("Open Settings", .openSettings))
+                               body: error.message, action: ("Open settings", .openSettings))
         }
         if let error {
             return error.rateLimited
@@ -360,7 +360,7 @@ final class AppModel: ObservableObject {
                               body: "Headroom will check again when Claude allows it.")
                 : MenuMessage(symbol: "wifi.slash", tone: .warn, title: "Can’t reach Claude right now",
                               body: "Headroom keeps trying in the background.", detail: error.message,
-                              action: ("Try Again", .retry))
+                              action: ("Try again", .retry))
         }
         if result != nil {
             return MenuMessage(symbol: "face.smiling", tone: .neutral, title: "No limits to show",

@@ -16,25 +16,26 @@ struct ShortcutRecorder: View {
 
     var body: some View {
         VStack(alignment: .trailing, spacing: 4) {
-            HStack(spacing: 6) {
-                Button {
+            HStack(spacing: 8) {
+                if !recording {
+                    Text(current?.display ?? "Off")
+                        .font(.geist(14))
+                        .foregroundStyle(current == nil ? Theme.gray900 : Theme.gray1000)
+                }
+                Button(recording ? "Press keys…" : "Set…") {
                     recording ? stop() : start()
-                } label: {
-                    Text(recording ? "Press keys…" : current?.display ?? "Record Shortcut")
-                        .font(current != nil && !recording ? .geistMono(13) : .geist(13, .medium))
-                        .frame(minWidth: 96)
                 }
                 .buttonStyle(GeistButtonStyle())
-                if current != nil && !recording {
-                    Button {
-                        shortcut = ""
-                    } label: {
-                        Image(systemName: "xmark")
-                    }
-                    .buttonStyle(GeistButtonStyle(kind: .icon))
-                    .help("Turn the shortcut off")
-                    .accessibilityLabel("Turn the shortcut off")
+                .accessibilityLabel(recording ? "Press the new shortcut" : "Set the shortcut")
+                Button {
+                    shortcut = ""
+                } label: {
+                    Image(systemName: "delete.left")
                 }
+                .buttonStyle(GeistButtonStyle(kind: .icon))
+                .help("Turn the shortcut off")
+                .accessibilityLabel("Turn the shortcut off")
+                .disabled(current == nil || recording)
             }
             if let hint {
                 SettingsHelp(text: hint)
