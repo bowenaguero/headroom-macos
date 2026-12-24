@@ -20,7 +20,7 @@ struct ShortcutRecorder: View {
                 Button {
                     recording ? stop() : start()
                 } label: {
-                    Text(recording ? "Press keys…" : current?.display ?? "Record shortcut")
+                    Text(recording ? "Press keys…" : current?.display ?? "Record Shortcut")
                         .font(current != nil && !recording ? .geistMono(13) : .geist(13, .medium))
                         .frame(minWidth: 96)
                 }

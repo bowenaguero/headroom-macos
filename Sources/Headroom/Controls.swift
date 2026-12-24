@@ -26,7 +26,7 @@ struct GeistButtonStyle: ButtonStyle {
             configuration.label
                 .font(.geist(kind == .tertiary ? 12 : 13, kind == .tertiary ? .regular : .medium))
                 .foregroundStyle(text(active))
-                .padding(.horizontal, kind == .icon ? 0 : kind == .tertiary ? 8 : 12)
+                .padding(.horizontal, kind == .icon ? 0 : kind == .tertiary ? 6 : 12)
                 .frame(width: kind == .icon ? 28 : nil, height: kind == .icon ? 28 : kind == .tertiary ? 24 : 32)
                 .background(shape.fill(fill(active)))
                 .overlay { if kind == .secondary { shape.strokeBorder(Theme.gray400) } }

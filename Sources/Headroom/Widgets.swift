@@ -31,6 +31,8 @@ struct RingView: View {
                 }
             }
         }
+        // Strokes are centered on the circle; keep them inside the frame.
+        .padding(lineWidth / 2)
     }
 }
 

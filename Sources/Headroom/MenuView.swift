@@ -323,15 +323,19 @@ struct MenuView: View {
     // MARK: Footer
 
     private var footer: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             if model.error != nil {
-                Circle().fill(Theme.amber700).frame(width: 8, height: 8)
+                Circle().fill(Theme.amber700).frame(width: 8, height: 8).padding(.trailing, 4)
             }
-            Text(model.footer)
-                .font(.geist(12))
-                .foregroundStyle(Theme.gray900)
-                .lineLimit(1)
-            Spacer()
+            // Without room for both, keep the time and drop the source.
+            ViewThatFits(in: .horizontal) {
+                Text(model.footer)
+                Text(model.footer.components(separatedBy: " · ")[0])
+            }
+            .font(.geist(12))
+            .foregroundStyle(Theme.gray900)
+            .lineLimit(1)
+            Spacer(minLength: 0)
             Button("Usage page") { openURL(Self.usagePage) }
                 .buttonStyle(GeistButtonStyle(kind: .tertiary))
                 .accessibilityAddTraits(.isLink)
@@ -339,7 +343,7 @@ struct MenuView: View {
                 .buttonStyle(GeistButtonStyle(kind: .tertiary))
         }
         .padding(.leading, 16)
-        .padding(.trailing, 8)
+        .padding(.trailing, 10)
         .frame(height: 40)
         .background(Theme.background200)
         .overlay(alignment: .top) { Rule() }
