@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.4.0](https://github.com/bowenaguero/headroom-macos/compare/v0.3.1...v0.4.0) (2026-12-24)
+
+
+### Features
+
+* restyle the app with the Geist design system ([#13](https://github.com/bowenaguero/headroom-macos/issues/13)) ([cf03765](https://github.com/bowenaguero/headroom-macos/commit/cf037657620f1b2d11b8526cc5c2974c0ba64ad0))
+* scroll over the menu bar icon to switch limits, and middle-click to refresh ([#14](https://github.com/bowenaguero/headroom-macos/issues/14)) ([81644d7](https://github.com/bowenaguero/headroom-macos/commit/81644d76059c10e883d8883464517d8100bca7d7))
+
 ## [0.3.1](https://github.com/bowenaguero/headroom-macos/compare/v0.3.0...v0.3.1) (2026-12-23)
 
 
