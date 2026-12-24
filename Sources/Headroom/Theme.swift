@@ -96,19 +96,9 @@ extension Font {
         case semibold = "Geist-SemiBold"
     }
 
+    /// Don't add monospacedDigit(): with this font it switches to a heavier weight.
     static func geist(_ size: CGFloat, _ weight: GeistWeight = .regular) -> Font {
         .custom(weight.rawValue, fixedSize: size)
-    }
-
-    /// Geist with figures of equal width, for values that change. SwiftUI's
-    /// monospacedDigit() can swap a custom font for a heavier weight.
-    static func geistTabular(_ size: CGFloat, _ weight: GeistWeight = .regular) -> Font {
-        guard let base = NSFont(name: weight.rawValue, size: size) else { return .system(size: size).monospacedDigit() }
-        let tabular = base.fontDescriptor.addingAttributes([.featureSettings: [[
-            NSFontDescriptor.FeatureKey.typeIdentifier: kNumberSpacingType,
-            NSFontDescriptor.FeatureKey.selectorIdentifier: kMonospacedNumbersSelector,
-        ]]])
-        return Font((NSFont(descriptor: tabular, size: size) ?? base) as CTFont)
     }
 }
 

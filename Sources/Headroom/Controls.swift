@@ -154,7 +154,7 @@ struct GeistStepper: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(label).font(.geistTabular(14)).padding(.trailing, 4)
+            Text(label).font(.geist(14)).padding(.trailing, 4)
             button("minus", to: value - step)
             button("plus", to: value + step)
         }
@@ -247,7 +247,7 @@ struct SettingsField<Accessory: View>: View {
                     }
                 }
                 .textFieldStyle(.plain)
-                .font(.geistTabular(14))
+                .font(.geist(14))
                 .labelsHidden()
                 .focused($focused)
                 .onSubmit(onSubmit)

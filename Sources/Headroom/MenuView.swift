@@ -140,7 +140,7 @@ struct MenuView: View {
                          marker: elapsedFraction(primary.resetsAt, lengthHours: primary.hours, now: now))
                 VStack(spacing: 0) {
                     Text("\(Int(shown.rounded()))%")
-                        .font(.geistTabular(28, .semibold))
+                        .font(.geist(28, .semibold))
                         .tracking(-1.1)
                     Text(showRemaining ? "left" : "used")
                         .font(.geist(12))
@@ -304,7 +304,7 @@ struct MenuView: View {
                         .foregroundStyle(Theme.gray900)
                 } else {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(formatCost(s.cost)).font(.geistTabular(16, .semibold)).tracking(-0.32)
+                        Text(formatCost(s.cost)).font(.geist(16, .semibold)).tracking(-0.32)
                         Text(s.unpriced > 0 ? "est. at API prices, some models unpriced" : "est. at API prices")
                             .font(.geist(12)).foregroundStyle(Theme.gray900)
                         Spacer()
