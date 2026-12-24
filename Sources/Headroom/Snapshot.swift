@@ -80,10 +80,25 @@ enum Snapshot {
         let model = AppModel(preview: nil)
         for page in SettingsView.Page.allCases {
             for scheme in [ColorScheme.light, .dark] {
-                write(SettingsView(page: page, height: 860).environmentObject(model).environment(\.colorScheme, scheme),
+                write(SettingsView(page: page, height: 980).environmentObject(model).environment(\.colorScheme, scheme),
                       appearance: NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!,
                       to: dir.appendingPathComponent("settings-\(page.rawValue.lowercased())-\(scheme == .dark ? "dark" : "light").png"))
             }
+        }
+        let page = UpdateClient.releasesPage
+        let release = AppRelease(version: "9.9.9", page: page, download: page, sha256: "")
+        for (name, state) in [("available", .available(release)), ("current", .current),
+                              ("failed", .failed("Couldn’t find a public release on GitHub."))] as [(String, UpdateModel.State)] {
+            let updates = UpdateModel()
+            updates.state = state
+            updates.canInstall = true
+            let view = SettingsCard(title: "About") { UpdateRow(updates: updates) }
+                .foregroundStyle(Theme.gray1000)
+                .padding(28)
+                .frame(width: 596)
+                .background(Theme.background200)
+                .environment(\.colorScheme, .light)
+            write(view, appearance: NSAppearance(named: .aqua)!, to: dir.appendingPathComponent("update-\(name).png"))
         }
     }
 

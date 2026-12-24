@@ -35,6 +35,7 @@ final class AppModel: ObservableObject {
 
     let prefs = Preferences.shared
     let credentials = KeychainCredentialStore.shared
+    let updates = UpdateModel()
     private lazy var client = UsageClient(settings: prefs, credentials: credentials)
 
     private var poll = PollState()
