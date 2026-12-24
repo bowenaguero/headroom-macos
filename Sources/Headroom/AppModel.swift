@@ -81,11 +81,13 @@ final class AppModel: ObservableObject {
     /// A model that shows a fixed reading and never checks, for snapshots.
     private(set) var isPreview = false
 
-    init(preview result: UsageResult, history: History) {
+    init(preview result: UsageResult?, history: History = History(), error: UsageError? = nil, ledger: UsageLedger? = nil) {
         isPreview = true
         self.result = result
         self.history = history
-        updatedAt = Date()
+        self.error = error
+        self.ledger = ledger
+        updatedAt = result == nil ? nil : Date().addingTimeInterval(error == nil ? 0 : -14 * 60)
         lastCheckAt = Date()
     }
 
