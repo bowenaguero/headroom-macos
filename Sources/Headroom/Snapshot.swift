@@ -130,11 +130,14 @@ enum Snapshot {
             for (name, model) in [("menu", menu), ("signin", signIn)] {
                 write(MenuOnDesktop(model: model).environment(\.colorScheme, scheme), appearance: appearance,
                       to: dir.appendingPathComponent("readme-\(name)-\(suffix).png"), scale: 2)
+                writeAlt(MenuOnDesktop(model: model).environment(\.colorScheme, scheme), appearance: appearance,
+                         to: dir.appendingPathComponent("alt-\(name)-\(suffix).png"))
             }
             let activity = VStack(spacing: 0) { ForEach(states.indices, id: \.self) { MenuBarStrip(model: states[$0]) } }
-                .frame(width: 300)
+                .frame(width: 340)
                 .environment(\.colorScheme, scheme)
             write(activity, appearance: appearance, to: dir.appendingPathComponent("readme-activity-\(suffix).png"), scale: 2)
+            writeAlt(activity, appearance: appearance, to: dir.appendingPathComponent("alt-activity-\(suffix).png"))
         }
     }
 
@@ -219,13 +222,25 @@ enum Snapshot {
         ]
     }
 
+    static func writeAlt<V: View>(_ view: V, appearance: NSAppearance, to url: URL) {
+        appearance.performAsCurrentDrawingAppearance {
+            MainActor.assumeIsolated {
+                let r = ImageRenderer(content: view)
+                r.scale = 2
+                guard let image = r.cgImage else { return }
+                try? NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])?.write(to: url)
+            }
+        }
+    }
+
     /// Draws a view through a real window, so AppKit-backed controls render.
     static func write<V: View>(_ view: V, appearance: NSAppearance, to url: URL, scale: CGFloat? = nil) {
         let host = NSHostingView(rootView: view)
         host.appearance = appearance
         let size = host.fittingSize
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
+        let window = SnapshotWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
                               backing: .buffered, defer: false)
+        window.scale = scale
         window.appearance = appearance
         window.contentView = host
         host.frame = NSRect(origin: .zero, size: size)
@@ -242,6 +257,13 @@ enum Snapshot {
         host.cacheDisplay(in: host.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
     }
+}
+
+/// A window that can claim a Retina screen, so text is drawn at that scale
+/// on machines without one, such as CI.
+private final class SnapshotWindow: NSWindow {
+    var scale: CGFloat?
+    override var backingScaleFactor: CGFloat { scale ?? super.backingScaleFactor }
 }
 
 /// The menu as it hangs below the menu bar, over a plain desktop.
