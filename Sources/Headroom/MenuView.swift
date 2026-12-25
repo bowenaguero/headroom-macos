@@ -83,23 +83,27 @@ struct MenuView: View {
 
     /// A problem on Claude's side, so not in a warning color of yours.
     private func problemNotice(_ problem: ServiceProblem) -> some View {
-        let since = problem.since.map { "since \(formatSince($0, now: model.now))" } ?? ""
+        let since = problem.since.map { "since \(formatSince($0, now: model.now))".replacingOccurrences(of: " ", with: "\u{a0}") } ?? ""
         let detail = [problem.detail, since].filter { !$0.isEmpty }.joined(separator: " · ")
         return HStack(alignment: .top, spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill").padding(.top, 1)
             VStack(alignment: .leading, spacing: 2) {
-                Text(problem.title).font(.geist(13, .medium))
+                HStack(spacing: 8) {
+                    Text(problem.title).font(.geist(13, .medium))
+                    Spacer(minLength: 0)
+                    Button("Details ↗") { openURL(Self.statusPage) }
+                        .buttonStyle(GeistButtonStyle(kind: .link))
+                        .accessibilityLabel("Open Claude’s status page")
+                        .accessibilityAddTraits(.isLink)
+                        .fixedSize()
+                        // Taller than the title, which sets the line's height.
+                        .padding(.vertical, -4)
+                }
                 if !detail.isEmpty {
-                    Text(detail).font(.geist(12)).foregroundStyle(Theme.gray900)
+                    Text(detail).font(.geist(12)).foregroundStyle(Theme.gray900).padding(.trailing, 8)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            Button("Details ↗") { openURL(Self.statusPage) }
-                .buttonStyle(GeistButtonStyle(kind: .link))
-                .accessibilityLabel("Open Claude’s status page")
-                .accessibilityAddTraits(.isLink)
-                .fixedSize()
         }
         .font(.geist(13))
         .padding(EdgeInsets(top: 8, leading: 12, bottom: 8, trailing: 4))

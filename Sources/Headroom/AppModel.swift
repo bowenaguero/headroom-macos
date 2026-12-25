@@ -10,6 +10,13 @@ import HeadroomCore
 import Network
 import UserNotifications
 
+/// Claude's status is read along with the usual checks, but no more often than
+/// this, or sooner when there is a reason to ask. A reading too old to trust is
+/// dropped.
+private let statusSeconds = 5 * 60.0
+private let statusSoonSeconds = 60.0
+private let statusStaleSeconds = 60 * 60.0
+
 /// A message shown in place of the usage, such as "Sign in".
 struct MenuMessage {
     enum Tone { case accent, warn, neutral }
@@ -48,12 +55,6 @@ final class AppModel: ObservableObject {
     private var fetchTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
     private var tickTask: Task<Void, Never>?
-    /// Claude's status is read along with the usual checks, but no more often
-    /// than this, or sooner when there is a reason to ask. A reading too old
-    /// to trust is dropped.
-    private static let statusSeconds = 5 * 60.0
-    private static let statusSoonSeconds = 60.0
-    private static let statusStaleSeconds = 60 * 60.0
     private var statusTriedAt = Date.distantPast
     private var statusAt = Date.distantPast
     private var observers: [NSObjectProtocol] = []
@@ -88,7 +89,7 @@ final class AppModel: ObservableObject {
         statusItemEvents.start()
         requestNotifications()
         // A request that failed may be the first sign of an outage.
-        activity.onFailure = { [weak self] in self?.checkStatus(after: Self.statusSoonSeconds) }
+        activity.onFailure = { [weak self] in self?.checkStatus(after: statusSoonSeconds) }
         activity.start()
         tickTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -158,7 +159,7 @@ final class AppModel: ObservableObject {
     }
 
     /// Reads Claude's status page, unless that was done in the last `seconds`.
-    func checkStatus(after seconds: Double = AppModel.statusSeconds) {
+    func checkStatus(after seconds: Double = statusSeconds) {
         guard !isPreview, prefs.statusCheck, Date().timeIntervalSince(statusTriedAt) >= seconds else { return }
         statusTriedAt = Date()
         let client = self.client
@@ -176,7 +177,7 @@ final class AppModel: ObservableObject {
                 if problem != self.problem { self.problem = problem }
             case .failure:
                 // Not being able to ask says nothing about Claude Code.
-                if Date().timeIntervalSince(self.statusAt) > Self.statusStaleSeconds { self.problem = nil }
+                if Date().timeIntervalSince(self.statusAt) > statusStaleSeconds { self.problem = nil }
             }
         }
     }
@@ -192,7 +193,7 @@ final class AppModel: ObservableObject {
         guard !isPreview else { return }
         now = Date()
         activity.menuOpened()
-        checkStatus(after: Self.statusSoonSeconds)
+        checkStatus(after: statusSoonSeconds)
         scanLocal()
         guard !busy, error?.rateLimited != true else { return }
         let age = lastCheckAt.map { Date().timeIntervalSince($0) } ?? .infinity

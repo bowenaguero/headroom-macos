@@ -118,8 +118,9 @@ enum StatusItemImage {
         triangle.line(to: point(1, 1.2))
         triangle.line(to: point(12, 1.2))
         triangle.close()
-        color.set()
-        // The outline only rounds the corners.
+        // The outline rounds the corners. It overlaps the fill, so both have to
+        // be opaque, which the system's label color isn't.
+        color.withAlphaComponent(1).set()
         triangle.lineWidth = 1.6
         triangle.lineJoinStyle = .round
         triangle.stroke()

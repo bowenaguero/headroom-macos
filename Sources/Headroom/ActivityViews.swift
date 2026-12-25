@@ -90,11 +90,14 @@ struct ActivitySection: View {
                 }
             }
             if let note = row.note {
-                Text(note.cache.isEmpty ? note.text : "\(note.text) · \(Text(note.cache).foregroundColor(note.warn ? Theme.amber900 : Theme.gray900))")
-                    .font(.geist(12).monospacedDigit())
-                    .foregroundColor(Theme.gray900)
-                    // In line with the folder's name.
-                    .padding(.leading, 24)
+                HStack(spacing: 0) {
+                    Text(note.cache.isEmpty ? note.text : "\(note.text) · ")
+                    Text(note.cache).foregroundStyle(note.warn ? Theme.amber900 : Theme.gray900)
+                }
+                .font(.geist(12).monospacedDigit())
+                .foregroundStyle(Theme.gray900)
+                // In line with the folder's name.
+                .padding(.leading, 24)
             }
         }
         .font(.geist(13))
