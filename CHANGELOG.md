@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/bowenaguero/headroom-macos/compare/v0.5.0...v0.6.0) (2026-12-25)
+
+
+### Features
+
+* show Claude outages, session context and cache, and the week in the ring ([#21](https://github.com/bowenaguero/headroom-macos/issues/21)) ([a64fa11](https://github.com/bowenaguero/headroom-macos/commit/a64fa110456c6931b668af06e9adeaab40e86d32))
+* show what Claude Code is doing in the menu bar ([#18](https://github.com/bowenaguero/headroom-macos/issues/18)) ([ae6e4dc](https://github.com/bowenaguero/headroom-macos/commit/ae6e4dc0949cf37297a276d7d8c71f727987f0a0))
+
 ## [0.5.0](https://github.com/bowenaguero/headroom-macos/compare/v0.4.0...v0.5.0) (2026-12-24)
 
 
