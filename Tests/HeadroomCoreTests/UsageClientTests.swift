@@ -68,7 +68,17 @@ final class UsageClientTests: XCTestCase {
         config.protocolClasses = [StubProtocol.self]
         return UsageClient(settings: settings, credentials: creds, session: URLSession(configuration: config),
                            oauthUsageURL: URL(string: "https://stub.test/api/oauth/usage")!,
-                           claudeAiAPI: URL(string: "https://stub.test/api")!)
+                           claudeAiAPI: URL(string: "https://stub.test/api")!,
+                           statusURL: URL(string: "https://stub.test/status")!)
+    }
+
+    func testStatusNeedsNoLogin() async throws {
+        StubProtocol.routes["/status"] = .init(status: 200, body: #"{"components": [{"name": "Claude Code", "status": "major_outage"}]}"#)
+        let problem = try await client(FakeCredentials(claudeCode: validLogin, key: "sk-ant-x")).fetchStatus()
+        XCTAssertEqual(problem?.title, "Claude Code is down")
+        let request = try XCTUnwrap(StubProtocol.requests.first)
+        XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
+        XCTAssertNil(request.value(forHTTPHeaderField: "Cookie"))
     }
 
     func testClaudeCodeLogin() async throws {

@@ -12,6 +12,9 @@ private let maxFileBytes = 16 * 1024
 private let versionDays = 7.0
 private let versionFiles = 20
 private let versionBytes = 64 * 1024
+// How much of the end of a session's log to read for its last reply. Large
+// tool results can push it further back, so a miss tries once more.
+private let tailBytes: [UInt64] = [256 * 1024, 4 * 1024 * 1024]
 
 /// The Claude Code folder whose settings to change.
 public func claudeFolder(configured: String, environment: [String: String] = ProcessInfo.processInfo.environment,
@@ -29,6 +32,7 @@ public final class ActivityStore: Sendable {
     let source: URL
     let script: URL
     public let sessions: URL
+    private let contexts = ContextReader()
 
     public init(source: URL, folder: URL) {
         self.source = source
@@ -42,10 +46,10 @@ public final class ActivityStore: Sendable {
     }
 
     /// Reads the open sessions, and deletes the files of those whose Claude
-    /// Code process is gone.
+    /// Code process is gone. Each one comes with its context.
     public func load() -> [ActivitySession] {
         let files = (try? FileManager.default.contentsOfDirectory(at: sessions, includingPropertiesForKeys: [.fileSizeKey])) ?? []
-        return files.compactMap { file in
+        let open: [ActivitySession] = files.compactMap { file in
             guard file.pathExtension == "json", !file.lastPathComponent.hasPrefix("."),
                   let size = try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize, size <= maxFileBytes,
                   let data = try? Data(contentsOf: file), let session = ActivitySession.parse(data) else { return nil }
@@ -55,6 +59,7 @@ public final class ActivityStore: Sendable {
             }
             return session
         }
+        return contexts.fill(open)
     }
 
     /// Whether a session's Claude Code process still exists.
@@ -134,7 +139,48 @@ public final class ActivityStore: Sendable {
     }
 }
 
+/// Reads the end of each session's log, unless it is as it was last time.
+private final class ContextReader: @unchecked Sendable {
+    private var known: [String: (size: UInt64, context: SessionContext?)] = [:]
+
+    func fill(_ sessions: [ActivitySession]) -> [ActivitySession] {
+        let filled = sessions.map { session in
+            var session = session
+            session.context = context(session.log)
+            return session
+        }
+        let used = Set(sessions.map(\.log))
+        known = known.filter { used.contains($0.key) }
+        return filled
+    }
+
+    private func context(_ log: String) -> SessionContext? {
+        guard log.hasPrefix("/"), log.hasSuffix(".jsonl"), let handle = FileHandle(forReadingAtPath: log) else { return nil }
+        defer { try? handle.close() }
+        guard let size = try? handle.seekToEnd() else { return nil }
+        if let last = known[log], last.size == size { return last.context }
+        var context: SessionContext?
+        for length in tailBytes {
+            guard (try? handle.seek(toOffset: size > length ? size - length : 0)) != nil,
+                  let data = try? handle.read(upToCount: Int(length)) else { break }
+            context = SessionContext.read(data)
+            if context != nil || length >= size { break }
+        }
+        known[log] = (size, context)
+        return context
+    }
+}
+
 #if canImport(Darwin)
+/// The process that started another one, or 0.
+public func parentProcess(_ pid: Int32) -> Int32 {
+    var info = kinfo_proc()
+    var size = MemoryLayout<kinfo_proc>.stride
+    var name = [CTL_KERN, KERN_PROC, KERN_PROC_PID, pid]
+    guard sysctl(&name, UInt32(name.count), &info, &size, nil, 0) == 0, size > 0 else { return 0 }
+    return info.kp_eproc.e_ppid
+}
+
 /// Reports when files in a folder are added, replaced or removed.
 public final class FolderWatcher {
     private static let settle = DispatchTimeInterval.milliseconds(60)

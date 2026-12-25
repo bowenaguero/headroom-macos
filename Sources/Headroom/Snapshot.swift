@@ -50,7 +50,9 @@ enum Snapshot {
                          extra: ExtraUsage(used: 12.5, limit: 50, currency: "USD"))
         let offline = UsageError("The internet connection appears to be offline.")
         models += [
-            ("busy", AppModel(preview: UsageResult(usage: busy, source: "Claude Code", plan: "max"), ledger: sampleLedger(now: now), sessions: sampleSessions(now: now))),
+            ("busy", AppModel(preview: UsageResult(usage: busy, source: "Claude Code", plan: "max"), ledger: sampleLedger(now: now), sessions: sampleSessions(now: now),
+                              problem: ServiceProblem(title: "Claude Code is having problems", detail: "Elevated errors for multiple models",
+                                                      since: now.addingTimeInterval(-24 * 60)))),
             ("stale", AppModel(preview: UsageResult(usage: busy, source: "Claude Code", plan: "max"), error: offline)),
             ("offline", AppModel(preview: nil, error: offline)),
             ("sign-in", AppModel(preview: nil, error: UsageError("Log in to Claude Code, or add a claude.ai session key in Settings.", auth: true))),
@@ -77,6 +79,7 @@ enum Snapshot {
             write(view, appearance: NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!,
                   to: dir.appendingPathComponent("menu-bar-\(scheme == .dark ? "dark" : "light").png"))
         }
+        renderWeekRing(to: dir, now: now)
         let model = AppModel(preview: nil)
         for page in SettingsView.Page.allCases {
             for scheme in [ColorScheme.light, .dark] {
@@ -103,6 +106,29 @@ enum Snapshot {
         }
     }
 
+    /// The menu bar with the week inside the session's ring, as each fills up,
+    /// and with a problem on Claude's side.
+    private static func renderWeekRing(to dir: URL, now: Date) {
+        let defaults = Preferences.shared.defaults
+        let before = defaults.object(forKey: PrefKey.panelWeekRing)
+        defaults.set(true, forKey: PrefKey.panelWeekRing)
+        defer { defaults.set(before, forKey: PrefKey.panelWeekRing) }
+        let levels: [(session: Double, week: Double, problem: Bool)] = [(42, 18, false), (42, 81, false), (92, 40, false), (96, 97, true), (42, 18, true)]
+        let bars = levels.map { level in
+            AppModel(preview: UsageResult(usage: Usage(session: UsageWindow(percent: level.session, resetsAt: now.addingTimeInterval(7200)),
+                                                       weekly: UsageWindow(percent: level.week, resetsAt: now.addingTimeInterval(2e5))),
+                                          source: "", plan: nil),
+                     problem: level.problem ? ServiceProblem(title: "Claude Code is down") : nil)
+        }
+        for scheme in [ColorScheme.light, .dark] {
+            let view = VStack(spacing: 0) { ForEach(bars.indices, id: \.self) { MenuBarStrip(model: bars[$0]) } }
+                .frame(width: 200)
+                .environment(\.colorScheme, scheme)
+            write(view, appearance: NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!,
+                  to: dir.appendingPathComponent("week-ring-\(scheme == .dark ? "dark" : "light").png"), scale: 4)
+        }
+    }
+
     /// The README's pictures, drawn at 2x so they stay sharp on Retina displays.
     private static func renderReadme(to dir: URL, now: Date) {
         func reset(in hours: Double) -> String { ISO8601DateFormatter().string(from: now.addingTimeInterval(hours * 3600)) }
@@ -118,7 +144,7 @@ enum Snapshot {
         let menu = AppModel(preview: UsageResult(usage: usage, source: "Claude Code", plan: "max"),
                             history: sampleHistory(climb, key: "session", resetsAt: usage.session?.resetsAt, spanHours: 2.8, now: now),
                             ledger: readmeLedger(now: now),
-                            sessions: [session("PreToolUse", tool: "Edit", now: now), session("Stop", folder: "docs", now: now, ago: 250)])
+                            sessions: [session("PreToolUse", tool: "Edit", now: now), session("Stop", folder: "docs", now: now, ago: 250, tokens: 61_000, cacheLeft: 55 * 60)])
         let signIn = AppModel(preview: nil, error: UsageError("Log in to Claude Code, or add a claude.ai session key in Settings.", auth: true))
         let calm = Usage(session: UsageWindow(percent: 42, resetsAt: now.addingTimeInterval(2.3 * 3600)))
         // Without the longest label, so the picture can stay narrow, and without idle.
@@ -190,16 +216,18 @@ enum Snapshot {
     }
 
     private static func session(_ event: String, tool: String = "", detail: String = "", folder: String = "web-app",
-                                now: Date, for seconds: Double = 72, ago: Double = 5) -> ActivitySession {
+                                now: Date, for seconds: Double = 72, ago: Double = 5,
+                                tokens: Double = 148_000, cacheLeft: Double = 53 * 60) -> ActivitySession {
         let t = now.timeIntervalSince1970
         return ActivitySession(id: "\(event)-\(folder)", event: event, tool: tool, detail: detail, cwd: "/Users/me/\(folder)",
-                               pid: 0, started: t - seconds, at: t - ago)
+                               pid: 0, started: t - seconds, at: t - ago,
+                               context: SessionContext(tokens: tokens, expiresAt: t + cacheLeft + 30, ttl: 3600))
     }
 
     /// Claude Code sessions in five different states.
     static func sampleSessions(now: Date) -> [ActivitySession] {
         [
-            session("PermissionRequest", tool: "Bash", folder: "api", now: now, ago: 20),
+            session("PermissionRequest", tool: "Bash", folder: "api", now: now, ago: 20, tokens: 212_000, cacheLeft: 4 * 60),
             session("PreToolUse", tool: "Edit", now: now),
             session("StopFailure", detail: "rate_limit", folder: "scripts", now: now, ago: 130),
             session("Stop", folder: "docs", now: now, ago: 250),

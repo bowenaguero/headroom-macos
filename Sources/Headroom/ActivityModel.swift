@@ -44,6 +44,10 @@ final class ActivityModel: ObservableObject {
     @Published private(set) var top: ActivityRow?
     /// Why turning it on didn't work.
     @Published private(set) var problem: String?
+    /// The sessions whose terminal or editor is known, while the menu is open.
+    @Published private(set) var reachable: Set<String> = []
+    /// Called when a request to Claude failed for a reason other than a limit.
+    var onFailure: (() -> Void)?
     let frames = ActivityFrames()
 
     private let prefs = Preferences.shared
@@ -52,6 +56,8 @@ final class ActivityModel: ObservableObject {
     private let queue = DispatchQueue(label: "Headroom.activity", qos: .utility)
     private var sessions: [ActivitySession] = []
     private var seenAt = 0.0
+    /// Each session process and its parents.
+    private var chains: [Int32: [Int32]] = [:]
     private var menuOpen = false
     private var asleep = false
     private var moving: ActivityMotion?
@@ -94,6 +100,7 @@ final class ActivityModel: ObservableObject {
         let now = Date().timeIntervalSince1970
         rows = activityRows(sessions, now: now)
         top = panelActivity(rows, now: now, seenAt: 0)
+        reachable = Set(sessions.map(\.id))
     }
 
     func turnOn() {
@@ -162,15 +169,49 @@ final class ActivityModel: ObservableObject {
         let store = self.store
         Task { [weak self] in
             guard let sessions = try? await self?.offMain({ store.load() }), let self, self.enabled else { return }
+            let before = self.sessions
             self.sessions = sessions
             self.render()
+            if sessions.contains(where: { s in
+                s.event == "StopFailure" && s.detail != "rate_limit" && !before.contains { $0.id == s.id && $0.at == s.at }
+            }) { self.onFailure?() }
         }
+    }
+
+    // MARK: Jumping to a session
+
+    /// The app a session runs in: the nearest of its parent processes that is
+    /// one, or the one the session said it was started from.
+    private func app(of session: ActivitySession) -> NSRunningApplication? {
+        let chain = chains[session.pid] ?? processChain(session.pid, parentOf: parentProcess)
+        chains[session.pid] = chain
+        for pid in chain {
+            if let app = NSRunningApplication(processIdentifier: pid), app.activationPolicy == .regular { return app }
+        }
+        guard !session.app.isEmpty else { return nil }
+        return NSRunningApplication.runningApplications(withBundleIdentifier: session.app).first { $0.activationPolicy == .regular }
+    }
+
+    /// Brings the app a session runs in to the front.
+    func jump(to id: String) {
+        guard let session = sessions.first(where: { $0.id == id }), let app = app(of: session) else { return }
+        guard let url = app.bundleURL else {
+            app.activate(options: [])
+            return
+        }
+        // Since macOS 14 an app in the background can't bring another one
+        // forward by itself, but it can ask for it to be opened.
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration)
     }
 
     func menuOpened() {
         menuOpen = true
         seenAt = Date().timeIntervalSince1970
         render()
+        // A reply can reach a session's log after its last event.
+        if enabled { load() }
     }
 
     func menuClosed() {
@@ -185,6 +226,11 @@ final class ActivityModel: ObservableObject {
         let top = panelActivity(rows, now: now, seenAt: seenAt)
         if rows != self.rows { self.rows = rows }
         if top != self.top { self.top = top }
+        if menuOpen {
+            let reachable = Set(sessions.filter { app(of: $0) != nil }.map(\.id))
+            if reachable != self.reachable { self.reachable = reachable }
+            chains = chains.filter { pid, _ in sessions.contains { $0.pid == pid } }
+        }
 
         let still = asleep || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let motion = top?.kind == .working && !still ? prefs.activityMotion : nil

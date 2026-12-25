@@ -32,6 +32,9 @@ The macOS port of [Headroom](https://github.com/bowenaguero/headroom), the GNOME
 - **Alerts** at 75%, 90% and 95% (or your own thresholds), and a *fresh again* alert when a limit you'd pushed resets.
 - **Claude Code usage by project:** tokens and an estimated cost for today or the last 7 days, read from Claude Code's logs on your Mac.
 - **What Claude is doing:** next to the ring, see when Claude Code is thinking, editing, running a command or compacting, and for how long, like *Editing 1m 12s*. It turns blue when Claude needs permission or has a question, and tells you when it's done or has hit a limit. The menu lists every open session. Off until you [turn it on](#claude-activity).
+- **Every session at a glance:** under each open session, see how much context it carries and how long its prompt cache lasts, like *148K context · cache lasts 42m*, so you can reply before it has to be read in again at full price. Click a session to go to the app it runs in.
+- **Is it me or is it Claude?** When Anthropic's status page reports a problem with Claude Code, a small warning mark appears by the ring, and the menu says what's wrong and since when. Turn it off under **Claude Code problems**.
+- **Two limits in one ring:** turn on **Week inside the ring** to draw the weekly limit as a second ring inside the session's, each with its own warning color.
 - **Adaptive refresh:** checks more often near a limit or while usage climbs, less often when nothing changes or you're away, and right after a window resets.
 - **Menu bar shortcuts:** scroll over the icon to switch between limits, middle-click it to refresh, and set a keyboard shortcut, such as ⌃⌥U, to open the menu from anywhere.
 - **Zero-setup sign-in** with your Claude Code login, or a claude.ai session key kept in your Keychain.
@@ -110,6 +113,9 @@ Turning on **Settings → General → Show Claude activity** adds [hooks](https:
 - Hooks are read when a session starts or its settings change, so a session that's already open appears when it next does something.
 - After you approve a long command, *Needs permission* stays until the command finishes, because Claude Code doesn't report the approval itself.
 - Versions of Claude Code before 2.1.335 don't report interruptions. If you stop one of those while it's thinking, Headroom shows it as working for up to 15 minutes, or until your next prompt.
+- The context is the size of the last reply's prompt in the session's log, and leaves out subagents. The log doesn't say how big the model's context window is, so there is no percentage. It is empty right after compacting, until the next reply.
+- The cache time is an estimate, counted from the last reply. It is hidden while Claude is working, since each request starts it over.
+- Clicking a session brings the terminal or editor it was started from to the front. It can't pick a window or tab. When Headroom can't tell which app it is, such as inside tmux or screen, the row can't be clicked.
 - The animation stands still while **Reduce motion** is on in your Mac's accessibility settings.
 - It covers Claude Code on this Mac, not claude.ai chats.
 
@@ -122,9 +128,10 @@ Turning on **Settings → General → Show Claude activity** adds [hooks](https:
 ## Privacy
 
 - On its own, Headroom connects only to Anthropic (`api.anthropic.com` and `claude.ai`), over HTTPS, and only to read your usage. No telemetry, no analytics.
+- It also reads Anthropic's public status page (`status.claude.com`) to show problems with Claude Code. No login or anything about you is sent. Turn it off under **Settings → General → Claude Code problems**.
 - It connects to GitHub only when you press **Check for updates** or **Update and restart** in the settings. Nothing about you or your usage is sent.
 - Claude Code usage is read from the session logs in `~/.claude/projects`, in place. Only token counts, model names, times and project folder names are kept, in memory.
-- With **Show Claude activity** on, the session ID, folder, last event, tool name, process ID and times of each open Claude Code session are kept in `~/Library/Application Support/Headroom/activity`, and deleted when the session ends. Prompts, commands, file contents and replies are never saved.
+- With **Show Claude activity** on, the session ID, folder, path of its log, app it was started from, last event, tool name, process ID and times of each open Claude Code session are kept in `~/Library/Application Support/Headroom/activity`, and deleted when the session ends. Prompts, commands, file contents and replies are never saved.
 - Usage history (percentages and times only) never leaves your Mac. Delete the file to clear it.
 
 ## Development

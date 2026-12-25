@@ -62,9 +62,16 @@ public struct ActivitySession: Equatable, Sendable {
     public var pid: Int32
     public var started: Double
     public var at: Double
+    /// Path of the session's log.
+    public var log: String
+    /// Bundle identifier of the app it was started from, or "".
+    public var app: String
+    /// What the session carries, once ActivityStore has read its log.
+    public var context: SessionContext?
 
     public init(id: String, event: String, tool: String = "", detail: String = "", cwd: String = "",
-                pid: Int32 = 0, started: Double = 0, at: Double) {
+                pid: Int32 = 0, started: Double = 0, at: Double, log: String = "", app: String = "",
+                context: SessionContext? = nil) {
         self.id = id
         self.event = event
         self.tool = tool
@@ -73,6 +80,9 @@ public struct ActivitySession: Equatable, Sendable {
         self.pid = pid
         self.started = started
         self.at = at
+        self.log = log
+        self.app = app
+        self.context = context
     }
 
     private struct File: Decodable {
@@ -85,13 +95,15 @@ public struct ActivitySession: Equatable, Sendable {
         var pid: Int32?
         var started: Double?
         var at: Double
+        var log: String?
+        var app: String?
     }
 
     /// Reads one session file; nil if it makes no sense.
     public static func parse(_ data: Data) -> ActivitySession? {
         guard let f = try? JSONDecoder().decode(File.self, from: data), f.v == 1, !f.session.isEmpty else { return nil }
         return ActivitySession(id: f.session, event: f.event, tool: f.tool ?? "", detail: f.detail ?? "", cwd: f.cwd ?? "",
-                               pid: f.pid ?? 0, started: f.started ?? 0, at: f.at)
+                               pid: f.pid ?? 0, started: f.started ?? 0, at: f.at, log: f.log ?? "", app: f.app ?? "")
     }
 }
 
@@ -143,6 +155,19 @@ func folderName(_ cwd: String) -> String {
     cwd.split(separator: "/").last.map(String.init) ?? (cwd.isEmpty ? "Claude Code" : cwd)
 }
 
+/// A process and its parents, nearest first, without the first process of all.
+///
+/// - Parameter parentOf: gives a process's parent, or 0
+public func processChain(_ pid: Int32, parentOf: (Int32) -> Int32) -> [Int32] {
+    var chain: [Int32] = []
+    var pid = pid
+    while pid > 1, chain.count < 32, !chain.contains(pid) {
+        chain.append(pid)
+        pid = parentOf(pid)
+    }
+    return chain
+}
+
 /// Formats time spent: "8s", "1m 12s", "1h 04m".
 func formatElapsed(_ seconds: Double) -> String {
     let s = max(0, Int(seconds.rounded(.down)))
@@ -159,6 +184,8 @@ public struct ActivityRow: Equatable, Identifiable, Sendable {
     public var name: String
     public var time: String
     public var at: Double
+    /// Its context and cache, or nil when they aren't known.
+    public var note: ContextNote?
 
     /// The time the menu bar shows after the label, or nil for none.
     public var panelTime: String? { kind == .working && !time.isEmpty ? time : nil }
@@ -183,7 +210,7 @@ public func activityRows(_ sessions: [ActivitySession], now: Double) -> [Activit
         let twin = sessions.indices.contains { $0 != i && names[$0] == names[i] && sessions[$0].cwd != s.cwd }
         let parent = twin ? s.cwd.split(separator: "/").dropLast().last : nil
         return ActivityRow(id: s.id, kind: kind, label: label, name: parent.map { "\($0)/\(names[i])" } ?? names[i],
-                           time: time, at: s.at)
+                           time: time, at: s.at, note: contextNote(s.context, kind: kind, now: now))
     }
     .sorted { a, b in
         if a.kind != b.kind { return a.kind.rawValue < b.kind.rawValue }

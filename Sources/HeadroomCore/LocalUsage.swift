@@ -106,6 +106,8 @@ public struct UsageEvent: Equatable, Sendable {
     public var cacheWrite5m: Double
     public var cacheWrite1h: Double
     public var cacheRead: Double
+    /// A subagent's reply.
+    public var sidechain = false
     public var folder: String = ""
 
     public var tokens: Double { input + output + cacheWrite5m + cacheWrite1h + cacheRead }
@@ -154,7 +156,8 @@ public func parseLogLine(_ line: Substring) -> UsageEvent? {
         output: count(usage["output_tokens"]),
         cacheWrite5m: cacheWrite5m,
         cacheWrite1h: cacheWrite1h,
-        cacheRead: count(usage["cache_read_input_tokens"]))
+        cacheRead: count(usage["cache_read_input_tokens"]),
+        sidechain: json["isSidechain"] as? Bool ?? false)
     return event.tokens > 0 ? event : nil
 }
 

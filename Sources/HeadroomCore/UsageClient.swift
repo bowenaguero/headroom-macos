@@ -70,19 +70,23 @@ public protocol UsageClientSettings: AnyObject, Sendable {
 public final class UsageClient: @unchecked Sendable {
     public static let oauthUsageURL = URL(string: "https://api.anthropic.com/api/oauth/usage")!
     public static let claudeAiAPI = URL(string: "https://claude.ai/api")!
+    public static let statusURL = URL(string: "https://status.claude.com/api/v2/summary.json")!
 
     let settings: UsageClientSettings
     let credentials: CredentialStore
     let session: URLSession
     let oauthUsageURL: URL
     let claudeAiAPI: URL
+    let statusURL: URL
 
     public init(settings: UsageClientSettings, credentials: CredentialStore, session: URLSession? = nil,
-                oauthUsageURL: URL = UsageClient.oauthUsageURL, claudeAiAPI: URL = UsageClient.claudeAiAPI) {
+                oauthUsageURL: URL = UsageClient.oauthUsageURL, claudeAiAPI: URL = UsageClient.claudeAiAPI,
+                statusURL: URL = UsageClient.statusURL) {
         self.settings = settings
         self.credentials = credentials
         self.oauthUsageURL = oauthUsageURL
         self.claudeAiAPI = claudeAiAPI
+        self.statusURL = statusURL
         if let session {
             self.session = session
         } else {
@@ -112,6 +116,12 @@ public final class UsageClient: @unchecked Sendable {
             }
             throw UsageError("Log in to Claude Code on this Mac, or add a claude.ai session key in Settings.", auth: true)
         }
+    }
+
+    /// What is wrong with Claude Code according to Claude's public status page,
+    /// or nil. Needs no login, and sends none.
+    public func fetchStatus() async throws -> ServiceProblem? {
+        ServiceProblem.parse(try await getJSON(statusURL, headers: [:]))
     }
 
     func fetchWithClaudeCode() async throws -> UsageResult {

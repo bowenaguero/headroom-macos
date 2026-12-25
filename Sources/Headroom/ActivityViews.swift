@@ -54,7 +54,18 @@ struct ActivitySection: View {
         if activity.enabled {
             MenuSection {
                 SectionTitle(text: "Right now")
-                ForEach(activity.rows.prefix(Self.maxRows)) { row($0) }
+                VStack(spacing: 0) {
+                    ForEach(activity.rows.prefix(Self.maxRows)) { item in
+                        let reachable = activity.reachable.contains(item.id)
+                        Button { activity.jump(to: item.id) } label: { row(item) }
+                            .buttonStyle(SessionButtonStyle(active: reachable))
+                            .allowsHitTesting(reachable)
+                            .help(reachable ? "Go to this session’s app" : "")
+                    }
+                }
+                // Rows reach past the text, for the hover color.
+                .padding(.horizontal, -8)
+                .padding(.vertical, -4)
                 if activity.rows.isEmpty {
                     note("Sessions appear when Claude next does something")
                 } else if activity.rows.count > Self.maxRows {
@@ -64,16 +75,26 @@ struct ActivitySection: View {
         }
     }
 
-    /// The mark and folder, then the state and time, like the limits' rows.
+    /// The mark and folder, then the state and time, like the limits' rows,
+    /// with what the session carries underneath.
     private func row(_ row: ActivityRow) -> some View {
         let ink = row.kind == .attention ? Theme.blue900 : row.kind == .idle ? Theme.gray900 : Theme.gray1000
-        return HStack(spacing: 8) {
-            ActivityIcon(kind: row.kind, motion: ActivityMotion(rawValue: motion) ?? .orbit).foregroundStyle(ink)
-            Text(row.name).foregroundStyle(Theme.gray900).truncationMode(.middle)
-            Spacer(minLength: 0)
-            Text(row.label).foregroundStyle(ink).fixedSize()
-            if !row.time.isEmpty {
-                Text(row.time).font(.geist(12).monospacedDigit()).foregroundStyle(Theme.gray900).fixedSize()
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                ActivityIcon(kind: row.kind, motion: ActivityMotion(rawValue: motion) ?? .orbit).foregroundStyle(ink)
+                Text(row.name).foregroundStyle(Theme.gray900).truncationMode(.middle)
+                Spacer(minLength: 0)
+                Text(row.label).foregroundStyle(ink).fixedSize()
+                if !row.time.isEmpty {
+                    Text(row.time).font(.geist(12).monospacedDigit()).foregroundStyle(Theme.gray900).fixedSize()
+                }
+            }
+            if let note = row.note {
+                Text(note.cache.isEmpty ? note.text : "\(note.text) · \(Text(note.cache).foregroundColor(note.warn ? Theme.amber900 : Theme.gray900))")
+                    .font(.geist(12).monospacedDigit())
+                    .foregroundColor(Theme.gray900)
+                    // In line with the folder's name.
+                    .padding(.leading, 24)
             }
         }
         .font(.geist(13))
@@ -83,6 +104,32 @@ struct ActivitySection: View {
 
     private func note(_ text: String) -> some View {
         Text(text).font(.geist(12)).foregroundStyle(Theme.gray900)
+    }
+}
+
+/// A session in the list, which lights up under the pointer when it leads
+/// somewhere.
+private struct SessionButtonStyle: ButtonStyle {
+    var active: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        Chrome(active: active, configuration: configuration)
+    }
+
+    private struct Chrome: View {
+        var active: Bool
+        var configuration: ButtonStyleConfiguration
+        @State private var hovering = false
+
+        var body: some View {
+            let shape = RoundedRectangle(cornerRadius: Theme.controlRadius)
+            configuration.label
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(shape.fill(!active ? .clear : configuration.isPressed ? Theme.gray200 : hovering ? Theme.gray100 : .clear))
+                .contentShape(shape)
+                .onHover { hovering = $0 }
+        }
     }
 }
 

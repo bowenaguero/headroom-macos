@@ -22,9 +22,10 @@ final class ActivityTests: XCTestCase {
     }
 
     func testParse() {
-        let text = #"{"v":1,"event":"PreToolUse","tool":"Edit","detail":"","session":"a-1","cwd":"/x/\"q\"","pid":7,"started":1,"at":2}"#
+        let text = #"{"v":1,"event":"PreToolUse","tool":"Edit","detail":"","session":"a-1","cwd":"/x/\"q\"","log":"/l.jsonl","app":"com.apple.Terminal","pid":7,"started":1,"at":2}"#
         XCTAssertEqual(ActivitySession.parse(Data(text.utf8)),
-                       ActivitySession(id: "a-1", event: "PreToolUse", tool: "Edit", cwd: "/x/\"q\"", pid: 7, started: 1, at: 2))
+                       ActivitySession(id: "a-1", event: "PreToolUse", tool: "Edit", cwd: "/x/\"q\"", pid: 7, started: 1, at: 2,
+                                       log: "/l.jsonl", app: "com.apple.Terminal"))
         for text in ["", "null", "[]", "{", #"{"v":2,"event":"Stop","session":"a","at":1}"#,
                      #"{"v":1,"event":"Stop","session":"","at":1}"#, #"{"v":1,"event":"Stop","session":"a"}"#] {
             XCTAssertNil(ActivitySession.parse(Data(text.utf8)), text)
