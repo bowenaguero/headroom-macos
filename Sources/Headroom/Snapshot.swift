@@ -121,7 +121,8 @@ enum Snapshot {
                             sessions: [session("PreToolUse", tool: "Edit", now: now), session("Stop", folder: "docs", now: now, ago: 250)])
         let signIn = AppModel(preview: nil, error: UsageError("Log in to Claude Code, or add a claude.ai session key in Settings.", auth: true))
         let calm = Usage(session: UsageWindow(percent: 42, resetsAt: now.addingTimeInterval(2.3 * 3600)))
-        let states = sampleStates(now: now).dropLast().map {
+        // Without the longest label, so the picture can stay narrow, and without idle.
+        let states = sampleStates(now: now).filter { !["PreToolUse", "SessionStart"].contains($0.event) }.map {
             AppModel(preview: UsageResult(usage: calm, source: "", plan: nil), sessions: [$0])
         }
         for scheme in [ColorScheme.light, .dark] {
@@ -132,7 +133,7 @@ enum Snapshot {
                       to: dir.appendingPathComponent("readme-\(name)-\(suffix).png"), scale: 2)
             }
             let activity = VStack(spacing: 0) { ForEach(states.indices, id: \.self) { MenuBarStrip(model: states[$0]) } }
-                .frame(width: 370)
+                .frame(width: 340)
                 .environment(\.colorScheme, scheme)
             write(activity, appearance: appearance, to: dir.appendingPathComponent("readme-activity-\(suffix).png"), scale: 2)
         }

@@ -101,7 +101,7 @@ Turning on **Settings → General → Show Claude activity** adds [hooks](https:
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/activity-dark.png">
-  <img src="docs/activity-light.png" alt="The menu bar in each state, next to the usage ring: thinking, running a command, compacting, needs permission, has a question, done, and limit reached" width="370">
+  <img src="docs/activity-light.png" alt="The menu bar in each state, next to the usage ring: thinking, compacting, needs permission, has a question, done, and limit reached" width="340">
 </picture>
 </p>
 
