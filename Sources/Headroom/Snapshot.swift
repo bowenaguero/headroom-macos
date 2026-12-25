@@ -59,7 +59,7 @@ enum Snapshot {
                          extra: ExtraUsage(used: 12.5, limit: 50, currency: "USD"))
         let offline = UsageError("The internet connection appears to be offline.")
         models += [
-            ("busy", AppModel(preview: UsageResult(usage: busy, source: "Claude Code", plan: "max"), ledger: sampleLedger(now: now))),
+            ("busy", AppModel(preview: UsageResult(usage: busy, source: "Claude Code", plan: "max"), ledger: sampleLedger(now: now), sessions: sampleSessions(now: now))),
             ("stale", AppModel(preview: UsageResult(usage: busy, source: "Claude Code", plan: "max"), error: offline)),
             ("offline", AppModel(preview: nil, error: offline)),
             ("sign-in", AppModel(preview: nil, error: UsageError("Log in to Claude Code, or add a claude.ai session key in Settings.", auth: true))),
@@ -77,10 +77,19 @@ enum Snapshot {
                       to: dir.appendingPathComponent("\(name)-\(suffix).png"))
             }
         }
+        // The menu bar in each state, one above the other.
+        let states = sampleStates(now: now).map { AppModel(preview: UsageResult(usage: scenes[2].usage, source: "", plan: nil), sessions: [$0]) }
+        for scheme in [ColorScheme.light, .dark] {
+            let view = VStack(spacing: 0) { ForEach(states.indices, id: \.self) { MenuBarStrip(model: states[$0]) } }
+                .frame(width: 360)
+                .environment(\.colorScheme, scheme)
+            write(view, appearance: NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!,
+                  to: dir.appendingPathComponent("menu-bar-\(scheme == .dark ? "dark" : "light").png"))
+        }
         let model = AppModel(preview: nil)
         for page in SettingsView.Page.allCases {
             for scheme in [ColorScheme.light, .dark] {
-                write(SettingsView(page: page, height: 980).environmentObject(model).environment(\.colorScheme, scheme),
+                write(SettingsView(page: page, height: 1240).environmentObject(model).environment(\.colorScheme, scheme),
                       appearance: NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!,
                       to: dir.appendingPathComponent("settings-\(page.rawValue.lowercased())-\(scheme == .dark ? "dark" : "light").png"))
             }
@@ -116,6 +125,37 @@ enum Snapshot {
         return ledger
     }
 
+    private static func session(_ event: String, tool: String = "", detail: String = "", folder: String = "web-app",
+                                now: Date, for seconds: Double = 72, ago: Double = 5) -> ActivitySession {
+        let t = now.timeIntervalSince1970
+        return ActivitySession(id: "\(event)-\(folder)", event: event, tool: tool, detail: detail, cwd: "/Users/me/\(folder)",
+                               pid: 0, started: t - seconds, at: t - ago)
+    }
+
+    /// Claude Code sessions in five different states.
+    static func sampleSessions(now: Date) -> [ActivitySession] {
+        [
+            session("PermissionRequest", tool: "Bash", folder: "api", now: now, ago: 20),
+            session("PreToolUse", tool: "Edit", now: now),
+            session("StopFailure", detail: "rate_limit", folder: "scripts", now: now, ago: 130),
+            session("Stop", folder: "docs", now: now, ago: 250),
+            session("SessionStart", folder: "infra", now: now),
+        ]
+    }
+
+    static func sampleStates(now: Date) -> [ActivitySession] {
+        [
+            session("UserPromptSubmit", now: now, for: 8),
+            session("PreToolUse", tool: "Bash", now: now),
+            session("PreCompact", now: now),
+            session("PermissionRequest", tool: "Bash", now: now),
+            session("PermissionRequest", tool: "AskUserQuestion", now: now),
+            session("Stop", now: now),
+            session("StopFailure", detail: "rate_limit", now: now),
+            session("SessionStart", now: now),
+        ]
+    }
+
     /// Draws a view through a real window, so AppKit-backed controls render.
     static func write<V: View>(_ view: V, appearance: NSAppearance, to url: URL) {
         let host = NSHostingView(rootView: view)
@@ -143,7 +183,7 @@ private struct MenuBarStrip: View {
     var body: some View {
         HStack {
             Spacer()
-            StatusLabel(model: model)
+            StatusLabel(model: model, activity: model.activity, frames: model.activity.frames)
                 .foregroundStyle(scheme == .dark ? .white : .black)
             Text(Date.now, style: .time)
                 .font(.system(size: 13))

@@ -23,6 +23,7 @@ struct MenuView: View {
             header
             if let message = model.message {
                 MessageView(message: message)
+                ActivitySection(activity: model.activity)
             } else if let primary = model.primary {
                 if model.stale { staleNotice }
                 VStack(alignment: .leading, spacing: 16) {
@@ -31,9 +32,11 @@ struct MenuView: View {
                 }
                 .padding(EdgeInsets(top: 12, leading: 16, bottom: 16, trailing: 16))
                 .opacity(model.stale ? 0.6 : 1)
+                ActivitySection(activity: model.activity)
                 details(primary)
             }
             localSection
+            ActivityOffer(activity: model.activity)
             footer
         }
         .foregroundStyle(Theme.gray1000)
@@ -41,6 +44,7 @@ struct MenuView: View {
         // Spend needs room for two amounts.
         .frame(width: model.usage?.extra?.limit == nil ? 360 : 392)
         .onAppear { model.menuOpened() }
+        .onDisappear { model.menuClosed() }
     }
 
     // MARK: Header

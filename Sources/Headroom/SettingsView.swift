@@ -99,6 +99,7 @@ struct GeneralSettings: View {
                     GeistSwitch(title: "Warning colors", isOn: $colorIndicator)
                 }
             }
+            ActivitySettings(activity: model.activity)
             SettingsCard(title: "Menu") {
                 SettingsRow(title: "Per-model limits", help: "List the weekly limit of each model under the weekly total", first: true) {
                     GeistSwitch(title: "Per-model limits", isOn: $showModels)
@@ -148,6 +149,44 @@ struct GeneralSettings: View {
             SettingsCard(title: "About") {
                 UpdateRow(updates: model.updates)
             }
+        }
+    }
+}
+
+/// What Claude Code is doing, in the menu bar and the menu.
+struct ActivitySettings: View {
+    @ObservedObject var activity: ActivityModel
+    @AppStorage(PrefKey.activityEnabled) private var enabled = false
+    @AppStorage(PrefKey.activityLabels) private var labels = true
+    @AppStorage(PrefKey.activityMotion) private var motion = ActivityMotion.orbit.rawValue
+
+    var body: some View {
+        SettingsCard(title: "Claude activity",
+                     help: "See when Claude Code is working, done or needs you. This adds hooks to Claude Code’s settings that note each session’s state on this Mac, never your prompts or code. Turning it off removes them.") {
+            SettingsRow(title: "Show Claude activity", first: true) {
+                GeistSwitch(title: "Show Claude activity", isOn: $enabled)
+                    .onChange(of: enabled) { _ in activity.sync() }
+            }
+            if let problem = activity.problem {
+                SettingsHelp(text: problem, isError: true)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 12)
+            }
+            Group {
+                SettingsRow(title: "Label and timer", help: "Show “Editing 1m 12s” in the menu bar, not only the animation") {
+                    GeistSwitch(title: "Label and timer", isOn: $labels)
+                }
+                SettingsRow(title: "Animation") {
+                    // It plays next to its name, which alone says little.
+                    HStack(spacing: 8) {
+                        ActivityIcon(kind: .working, motion: ActivityMotion(rawValue: motion) ?? .orbit)
+                        GeistSelect(title: "Animation", selection: $motion, options: ActivityMotion.allCases.map { ($0.rawValue, $0.title) })
+                    }
+                    .onChange(of: motion) { _ in activity.render() }
+                    .opacity(enabled ? 1 : 0.5)
+                }
+            }
+            .disabled(!enabled)
         }
     }
 }
