@@ -16,7 +16,7 @@ and get a heads-up before you run out.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/menu-dark.png">
-  <img src="docs/menu-light.png" alt="Headroom's menu open from the menu bar, where Claude Code shows as editing for 1 minute 12 seconds next to a ring at 78%: the current session runs out in about 31 minutes at your current pace and resets in 2 hours 12 minutes, with a chart of the session so far, two open Claude Code sessions, the weekly limits for all models, Fable and Opus, extra usage spend this month, and Claude Code usage by project for today" width="424">
+  <img src="docs/menu-light.png" alt="Headroom's menu open from the menu bar, where Claude Code shows as editing for 1 minute 12 seconds next to a ring at 78%: the current session runs out in about 31 minutes at your current pace and resets in 2 hours 12 minutes, with a chart of the session so far, two open Claude Code sessions with their context and cache, the weekly limits for all models, Fable and Opus, extra usage spend this month, and Claude Code usage by project for today" width="424">
 </picture>
 
 </div>
