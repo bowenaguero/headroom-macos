@@ -10,6 +10,13 @@ import HeadroomCore
 import Network
 import UserNotifications
 
+/// Claude's status is read along with the usual checks, but no more often than
+/// this, or sooner when there is a reason to ask. A reading too old to trust is
+/// dropped.
+private let statusSeconds = 5 * 60.0
+private let statusSoonSeconds = 60.0
+private let statusStaleSeconds = 60 * 60.0
+
 /// A message shown in place of the usage, such as "Sign in".
 struct MenuMessage {
     enum Tone { case accent, warn, neutral }
@@ -30,6 +37,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var busy = false
     @Published private(set) var history = History()
     @Published private(set) var ledger: UsageLedger?
+    /// What Claude's status page says is wrong with Claude Code, or nil.
+    @Published private(set) var problem: ServiceProblem?
     /// Ticks so countdowns and "updated 2 min ago" stay current.
     @Published private(set) var now = Date()
 
@@ -46,6 +55,8 @@ final class AppModel: ObservableObject {
     private var fetchTask: Task<Void, Never>?
     private var timerTask: Task<Void, Never>?
     private var tickTask: Task<Void, Never>?
+    private var statusTriedAt = Date.distantPast
+    private var statusAt = Date.distantPast
     private var observers: [NSObjectProtocol] = []
     private let pathMonitor = NWPathMonitor()
     private var online = true
@@ -77,6 +88,8 @@ final class AppModel: ObservableObject {
         statusItemEvents.onMiddleClick = { [weak self] in self?.refresh() }
         statusItemEvents.start()
         requestNotifications()
+        // A request that failed may be the first sign of an outage.
+        activity.onFailure = { [weak self] in self?.checkStatus(after: statusSoonSeconds) }
         activity.start()
         tickTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -91,12 +104,13 @@ final class AppModel: ObservableObject {
     private(set) var isPreview = false
 
     init(preview result: UsageResult?, history: History = History(), error: UsageError? = nil, ledger: UsageLedger? = nil,
-         sessions: [ActivitySession]? = nil) {
+         sessions: [ActivitySession]? = nil, problem: ServiceProblem? = nil) {
         isPreview = true
         self.result = result
         self.history = history
         self.error = error
         self.ledger = ledger
+        self.problem = problem
         if let sessions { activity.preview(sessions) }
         updatedAt = result == nil ? nil : Date().addingTimeInterval(error == nil ? 0 : -14 * 60)
         lastCheckAt = Date()
@@ -107,6 +121,7 @@ final class AppModel: ObservableObject {
     /// Checks usage now.
     func refresh() {
         scanLocal()
+        checkStatus()
         fetchTask?.cancel()
         timerTask?.cancel()
         busy = true
@@ -143,11 +158,42 @@ final class AppModel: ObservableObject {
         replan()
     }
 
+    /// Reads Claude's status page, unless that was done in the last `seconds`.
+    func checkStatus(after seconds: Double = statusSeconds) {
+        guard !isPreview, prefs.statusCheck, Date().timeIntervalSince(statusTriedAt) >= seconds else { return }
+        statusTriedAt = Date()
+        let client = self.client
+        Task { [weak self] in
+            let outcome: Result<ServiceProblem?, Error>
+            do {
+                outcome = .success(try await client.fetchStatus())
+            } catch {
+                outcome = .failure(error)
+            }
+            guard let self, self.prefs.statusCheck else { return }
+            switch outcome {
+            case .success(let problem):
+                self.statusAt = Date()
+                if problem != self.problem { self.problem = problem }
+            case .failure:
+                // Not being able to ask says nothing about Claude Code.
+                if Date().timeIntervalSince(self.statusAt) > statusStaleSeconds { self.problem = nil }
+            }
+        }
+    }
+
+    /// Checking Claude's status was turned on or off.
+    func statusSettingChanged() {
+        problem = nil
+        checkStatus(after: 0)
+    }
+
     /// Opening the menu refreshes a reading older than the normal pace.
     func menuOpened() {
         guard !isPreview else { return }
         now = Date()
         activity.menuOpened()
+        checkStatus(after: statusSoonSeconds)
         scanLocal()
         guard !busy, error?.rateLimited != true else { return }
         let age = lastCheckAt.map { Date().timeIntervalSince($0) } ?? .infinity
@@ -352,6 +398,9 @@ final class AppModel: ObservableObject {
     var panelChoice: PanelChoice? {
         resolvePanelChoice(panelChoices(usage, includeModels: prefs.showModels), selected: prefs.panelLimit)
     }
+
+    /// The week inside the session's ring in the menu bar.
+    var innerWeek: UsageWindow? { panelChoice?.key == "session" ? usage?.weekly : nil }
 
     func cyclePanel(_ step: Int) {
         if let next = cycleChoice(panelChoices(usage, includeModels: prefs.showModels), selected: prefs.panelLimit, step: step) {

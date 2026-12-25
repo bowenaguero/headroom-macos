@@ -139,6 +139,16 @@ func formatClock(_ date: Date?, now: Date = Date()) -> String {
     return time
 }
 
+/// When something began: a time today, or a weekday or date with it.
+func formatSince(_ date: Date, now: Date = Date()) -> String {
+    let time = DateFormatter.localizedString(from: date, dateStyle: .none, timeStyle: .short)
+    let midnight = Calendar.current.startOfDay(for: now)
+    if date >= midnight { return time }
+    let f = DateFormatter()
+    f.setLocalizedDateFormatFromTemplate(midnight.timeIntervalSince(date) < 6 * 86400 ? "EEE" : "MMMd")
+    return "\(f.string(from: date)) \(time)"
+}
+
 /// A reset date such as "Jan 1", with the time when it isn't local midnight
 /// ("Dec 31, 4:00 PM"), since monthly limits reset at midnight UTC.
 func formatResetDate(_ date: Date) -> String {

@@ -72,6 +72,8 @@ struct GeneralSettings: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(PrefKey.panelMode) private var panelMode = PanelMode.iconAndPercent.rawValue
     @AppStorage(PrefKey.panelLimit) private var panelLimit = autoPanelLimit
+    @AppStorage(PrefKey.panelWeekRing) private var weekRing = false
+    @AppStorage(PrefKey.statusCheck) private var statusCheck = true
     @AppStorage(PrefKey.showRemaining) private var showRemaining = false
     @AppStorage(PrefKey.colorIndicator) private var colorIndicator = true
     @AppStorage(PrefKey.showModels) private var showModels = true
@@ -92,11 +94,20 @@ struct GeneralSettings: View {
                 SettingsRow(title: "Limit", help: "Automatic shows the session") {
                     GeistSelect(title: "Limit", selection: $panelLimit, options: panelLimitOptions().map { ($0.value, $0.title) })
                 }
+                SettingsRow(title: "Week inside the ring", help: "A second ring for the weekly limit, while the menu bar shows the session") {
+                    GeistSwitch(title: "Week inside the ring", isOn: $weekRing)
+                        .disabled(panelMode == PanelMode.percent.rawValue)
+                        .opacity(panelMode == PanelMode.percent.rawValue ? 0.5 : 1)
+                }
                 SettingsRow(title: "Show what’s left", help: "Count down from 100% instead of up from 0%") {
                     GeistSwitch(title: "Show what’s left", isOn: $showRemaining)
                 }
                 SettingsRow(title: "Warning colors", help: "Turn amber, orange and red from 75%, here and in the menu") {
                     GeistSwitch(title: "Warning colors", isOn: $colorIndicator)
+                }
+                SettingsRow(title: "Claude Code problems", help: "Show when Claude’s status page, status.claude.com, reports one") {
+                    GeistSwitch(title: "Claude Code problems", isOn: $statusCheck)
+                        .onChange(of: statusCheck) { _ in model.statusSettingChanged() }
                 }
             }
             ActivitySettings(activity: model.activity)

@@ -45,6 +45,7 @@ struct StatusLabel: View {
     @ObservedObject var activity: ActivityModel
     @ObservedObject var frames: ActivityFrames
     @AppStorage(PrefKey.panelMode) private var panelMode = PanelMode.iconAndPercent.rawValue
+    @AppStorage(PrefKey.panelWeekRing) private var weekRing = false
     @AppStorage(PrefKey.showRemaining) private var showRemaining = false
     @AppStorage(PrefKey.colorIndicator) private var colors = true
     @AppStorage(PrefKey.activityLabels) private var activityLabels = true
@@ -60,6 +61,7 @@ struct StatusLabel: View {
             return choice.tag.isEmpty ? value : "\(choice.tag) \(value)"
         }()
         let color = (colors && choice != nil) ? Theme.menuBar(choice!.percent) : nil
+        let week = weekRing && mode != .percent ? model.innerWeek : nil
         let doing = activity.top.map { top in
             StatusItemImage.Activity(
                 strokes: activityStrokes(top.kind, motion: ActivityMotion(rawValue: motion) ?? .orbit, phase: frames.phase),
@@ -68,11 +70,15 @@ struct StatusLabel: View {
                 color: top.kind == .attention ? Theme.menuBarAttention : nil)
         }
         let image = StatusItemImage.make(fraction: choice.map { $0.percent / 100 }, text: text, color: color,
-                                         showRing: mode != .percent, activity: doing)
+                                         showRing: mode != .percent,
+                                         inner: week.map { ($0.percent / 100, colors ? Theme.menuBar($0.percent) : nil) },
+                                         problem: model.problem != nil, activity: doing)
         Image(nsImage: image)
             .accessibilityLabel([
                 activity.top.map { "Claude Code: \($0.label)" },
                 choice.map { "Claude \($0.label.lowercased()) usage \(Int($0.percent.rounded())) percent" } ?? "Headroom",
+                week.map { "weekly \(Int($0.percent.rounded())) percent" },
+                model.problem?.title,
             ].compactMap { $0 }.joined(separator: ", "))
     }
 }

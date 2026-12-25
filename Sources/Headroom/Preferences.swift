@@ -15,6 +15,8 @@ enum PrefKey {
     static let adaptiveRefresh = "adaptiveRefresh"
     static let panelMode = "panelMode"
     static let panelLimit = "panelLimit"
+    static let panelWeekRing = "panelWeekRing"
+    static let statusCheck = "statusCheck"
     static let showRemaining = "showRemaining"
     static let showModels = "showModels"
     static let colorIndicator = "colorIndicator"
@@ -63,6 +65,8 @@ final class Preferences: UsageClientSettings, @unchecked Sendable {
             PrefKey.adaptiveRefresh: true,
             PrefKey.panelMode: PanelMode.iconAndPercent.rawValue,
             PrefKey.panelLimit: autoPanelLimit,
+            PrefKey.panelWeekRing: false,
+            PrefKey.statusCheck: true,
             PrefKey.showRemaining: false,
             PrefKey.showModels: true,
             PrefKey.colorIndicator: true,
@@ -112,6 +116,7 @@ final class Preferences: UsageClientSettings, @unchecked Sendable {
     var notifyReset: Bool { defaults.bool(forKey: PrefKey.notifyReset) }
     var scrollToSwitch: Bool { defaults.bool(forKey: PrefKey.scrollToSwitch) }
     var middleClickRefresh: Bool { defaults.bool(forKey: PrefKey.middleClickRefresh) }
+    var statusCheck: Bool { defaults.bool(forKey: PrefKey.statusCheck) }
     var localAnalytics: Bool { defaults.bool(forKey: PrefKey.localAnalytics) }
 
     var localRange: LocalRange {

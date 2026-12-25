@@ -37,7 +37,7 @@ final class ActivityStoreTests: XCTestCase {
 
     /// Runs a hook the way Claude Code does, and returns what it left behind.
     @discardableResult
-    private func fire(_ event: String, _ extra: String = "", id: String = "s-1") throws -> ActivitySession? {
+    private func fire(_ event: String, _ extra: String = "", id: String = "s-1", environment: [String: String] = [:]) throws -> ActivitySession? {
         let input = temp.appendingPathComponent("input.json")
         try write(#"{"session_id":"\#(id)","transcript_path":"/t.jsonl","cwd":"/home/me/my \"app\"","prompt_id":"p","hook_event_name":"\#(event)""#
             + (extra.isEmpty ? "}" : ",\(extra)}"), to: input)
@@ -45,6 +45,7 @@ final class ActivityStoreTests: XCTestCase {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/sh")
         process.arguments = ["-c", hookCommand(script: store.script.path, event: event)]
+        process.environment = ["PATH": "/usr/bin:/bin"].merging(environment) { $1 }
         process.standardInput = try FileHandle(forReadingFrom: input)
         process.standardOutput = output
         process.standardError = output
@@ -86,7 +87,7 @@ final class ActivityStoreTests: XCTestCase {
     func testScriptFollowsATurn() throws {
         try store.install(claudeFolder: claude.path)
         var s = try XCTUnwrap(fire("SessionStart", #""source":"startup""#))
-        XCTAssertEqual([s.event, s.cwd], ["SessionStart", "/home/me/my \"app\""])
+        XCTAssertEqual([s.event, s.cwd, s.log], ["SessionStart", "/home/me/my \"app\"", "/t.jsonl"])
         XCTAssertEqual(s.started, 0)
         XCTAssertEqual(s.pid, ProcessInfo.processInfo.processIdentifier, "the hook's parent is what ran it")
         s = try XCTUnwrap(fire("UserPromptSubmit", #""prompt":"secret \"session_id\":\"other\"""#))
@@ -124,6 +125,32 @@ final class ActivityStoreTests: XCTestCase {
         XCTAssertEqual(try fire("PostToolUse", #""tool_name":"Read","tool_response":"\#(String(repeating: "é", count: 1_000_000))""#)?.tool, "Read")
         XCTAssertEqual(try fire("PreToolUse", #""tool_name":"a b\"c""#)?.tool, "")
         XCTAssertNil(try fire("Stop", id: "../../evil"))
+    }
+
+    func testScriptNotesTheApp() throws {
+        try store.install(claudeFolder: claude.path)
+        let app = ["__CFBundleIdentifier": "com.googlecode.iterm2"]
+        XCTAssertEqual(try fire("Stop")?.app, "")
+        XCTAssertEqual(try fire("Stop", environment: app)?.app, "com.googlecode.iterm2")
+        XCTAssertEqual(try fire("Stop", environment: app.merging(["TMUX": "/tmp/x,1,0"]) { $1 })?.app, "", "tmux may have moved on")
+        XCTAssertEqual(try fire("Stop", environment: ["__CFBundleIdentifier": "a\"b"])?.app, "")
+    }
+
+    func testLoadAddsTheContextFromTheEndOfALog() throws {
+        try store.makeFolder()
+        let log = temp.appendingPathComponent("log.jsonl")
+        func reply(_ id: String, _ tokens: Int) -> String {
+            #"{"type":"assistant","timestamp":"2026-12-25T17:00:00Z","message":{"id":"\#(id)","model":"claude-opus-5-6","usage":{"output_tokens":5,"cache_read_input_tokens":\#(tokens)}}}"# + "\n"
+        }
+        // Far enough back that the first, shorter read misses it.
+        let start = reply("a", 1000) + #"{"type":"user","x":"\#(String(repeating: "x", count: 400_000))"}"# + "\n"
+        try write(start, to: log)
+        try write(#"{"v":1,"event":"Stop","session":"live","log":"\#(log.path)","pid":\#(ProcessInfo.processInfo.processIdentifier),"at":2}"#, to: file("live"))
+        XCTAssertEqual(store.load().map(\.context), [SessionContext(tokens: 1000)])
+        try write(start + reply("b", 2000), to: log)
+        XCTAssertEqual(store.load().map(\.context), [SessionContext(tokens: 2000)])
+        try FileManager.default.removeItem(at: log)
+        XCTAssertEqual(store.load().map(\.context), [nil])
     }
 
     func testLoadDropsSessionsWhoseProcessIsGone() throws {
