@@ -99,6 +99,7 @@ struct GeneralSettings: View {
                     GeistSwitch(title: "Warning colors", isOn: $colorIndicator)
                 }
             }
+            ActivitySettings(activity: model.activity)
             SettingsCard(title: "Menu") {
                 SettingsRow(title: "Per-model limits", help: "List the weekly limit of each model under the weekly total", first: true) {
                     GeistSwitch(title: "Per-model limits", isOn: $showModels)
@@ -115,7 +116,6 @@ struct GeneralSettings: View {
                         .opacity(localAnalytics ? 1 : 0.5)
                 }
             }
-            ActivitySettings(activity: model.activity)
             SettingsCard(title: "Shortcuts") {
                 SettingsRow(title: "Scroll to switch limits",
                             help: "Scroll over the icon to show the session, weekly or a per-model limit", first: true) {
@@ -162,7 +162,7 @@ struct ActivitySettings: View {
 
     var body: some View {
         SettingsCard(title: "Claude activity",
-                     help: "Shows when Claude Code is working, done, or needs you. Turning it on adds hooks to Claude Code’s settings that note each session’s state on this Mac, never your prompts or code. Turning it off removes them.") {
+                     help: "See when Claude Code is working, done or needs you. This adds hooks to Claude Code’s settings that note each session’s state on this Mac, never your prompts or code. Turning it off removes them.") {
             SettingsRow(title: "Show Claude activity", first: true) {
                 GeistSwitch(title: "Show Claude activity", isOn: $enabled)
                     .onChange(of: enabled) { _ in activity.sync() }
@@ -173,13 +173,17 @@ struct ActivitySettings: View {
                     .padding(.bottom, 12)
             }
             Group {
-                SettingsRow(title: "Label and timer", help: "Such as “Editing 1m 12s”, next to the animation in the menu bar") {
+                SettingsRow(title: "Label and timer", help: "Show “Editing 1m 12s” in the menu bar, not only the animation") {
                     GeistSwitch(title: "Label and timer", isOn: $labels)
                 }
                 SettingsRow(title: "Animation") {
-                    GeistSelect(title: "Animation", selection: $motion, options: ActivityMotion.allCases.map { ($0.rawValue, $0.title) })
-                        .onChange(of: motion) { _ in activity.render() }
-                        .opacity(enabled ? 1 : 0.5)
+                    // It plays next to its name, which alone says little.
+                    HStack(spacing: 8) {
+                        ActivityIcon(kind: .working, motion: ActivityMotion(rawValue: motion) ?? .orbit)
+                        GeistSelect(title: "Animation", selection: $motion, options: ActivityMotion.allCases.map { ($0.rawValue, $0.title) })
+                    }
+                    .onChange(of: motion) { _ in activity.render() }
+                    .opacity(enabled ? 1 : 0.5)
                 }
             }
             .disabled(!enabled)

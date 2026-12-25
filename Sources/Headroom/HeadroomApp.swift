@@ -63,7 +63,8 @@ struct StatusLabel: View {
         let doing = activity.top.map { top in
             StatusItemImage.Activity(
                 strokes: activityStrokes(top.kind, motion: ActivityMotion(rawValue: motion) ?? .orbit, phase: frames.phase),
-                text: activityLabels ? top.panelText : nil,
+                text: activityLabels ? top.label : nil,
+                time: activityLabels ? top.panelTime : nil,
                 color: top.kind == .attention ? Theme.menuBarAttention : nil)
         }
         let image = StatusItemImage.make(fraction: choice.map { $0.percent / 100 }, text: text, color: color,

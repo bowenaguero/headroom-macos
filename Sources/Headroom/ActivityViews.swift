@@ -43,38 +43,64 @@ struct ActivityIcon: View {
     }
 }
 
-/// Open Claude Code sessions, or an offer to show them.
+/// Open Claude Code sessions.
 struct ActivitySection: View {
     @ObservedObject var activity: ActivityModel
-    @AppStorage(PrefKey.activityMotion) private var motionName = ActivityMotion.orbit.rawValue
-    @AppStorage(PrefKey.activityOffer) private var offer = true
+    @AppStorage(PrefKey.activityMotion) private var motion = ActivityMotion.orbit.rawValue
 
     private static let maxRows = 5
-
-    private var motion: ActivityMotion { ActivityMotion(rawValue: motionName) ?? .orbit }
 
     var body: some View {
         if activity.enabled {
             MenuSection {
-                HStack {
-                    SectionTitle(text: "Right now")
-                    GeistSegments(title: "Animation", selection: $motionName,
-                                  options: ActivityMotion.allCases.map { ($0.rawValue, $0.title) }) { value, label in
-                        ActivityIcon(kind: .working, motion: ActivityMotion(rawValue: value) ?? .orbit, size: 14)
-                            .help(label)
-                    }
-                    .onChange(of: motionName) { _ in activity.render() }
-                }
+                SectionTitle(text: "Right now")
                 ForEach(activity.rows.prefix(Self.maxRows)) { row($0) }
                 if activity.rows.isEmpty {
-                    note("No Claude Code sessions yet. Open ones appear when they next do something")
+                    note("Sessions appear when Claude next does something")
                 } else if activity.rows.count > Self.maxRows {
                     note("and \(activity.rows.count - Self.maxRows) more")
                 }
             }
-        } else if offer {
+        }
+    }
+
+    /// The mark and folder, then the state and time, like the limits' rows.
+    private func row(_ row: ActivityRow) -> some View {
+        let ink = row.kind == .attention ? Theme.blue900 : row.kind == .idle ? Theme.gray900 : Theme.gray1000
+        return HStack(spacing: 8) {
+            ActivityIcon(kind: row.kind, motion: ActivityMotion(rawValue: motion) ?? .orbit).foregroundStyle(ink)
+            Text(row.name).foregroundStyle(Theme.gray900).truncationMode(.middle)
+            Spacer(minLength: 0)
+            Text(row.label).foregroundStyle(ink).fixedSize()
+            if !row.time.isEmpty {
+                Text(row.time).font(.geist(12).monospacedDigit()).foregroundStyle(Theme.gray900).fixedSize()
+            }
+        }
+        .font(.geist(13))
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.geist(12)).foregroundStyle(Theme.gray900)
+    }
+}
+
+/// Offers to show activity at the end of the menu, until it is on or closed.
+struct ActivityOffer: View {
+    @ObservedObject var activity: ActivityModel
+    @AppStorage(PrefKey.activityOffer) private var offer = true
+
+    var body: some View {
+        if !activity.enabled && offer {
             HStack(spacing: 4) {
-                note(activity.problem ?? "See what Claude is doing here")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("See what Claude is doing").font(.geist(13))
+                    Text(activity.problem ?? "Adds hooks to Claude Code’s settings")
+                        .font(.geist(12))
+                        .foregroundStyle(activity.problem == nil ? Theme.gray900 : Theme.red900)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Spacer(minLength: 0)
                 Button("Turn on") { activity.turnOn() }
                     .buttonStyle(GeistButtonStyle(kind: .link))
@@ -84,26 +110,8 @@ struct ActivitySection: View {
                     .help("Don’t show this again")
                     .accessibilityLabel("Don’t show this again")
             }
-            .padding(EdgeInsets(top: 4, leading: 16, bottom: 4, trailing: 8))
+            .padding(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 8))
             .overlay(alignment: .top) { Rule() }
         }
-    }
-
-    private func row(_ row: ActivityRow) -> some View {
-        HStack(spacing: 8) {
-            ActivityIcon(kind: row.kind, motion: motion)
-                .foregroundStyle(row.kind == .attention ? Theme.blue900 : row.kind == .idle ? Theme.gray900 : Theme.gray1000)
-            Text(row.name).truncationMode(.middle).layoutPriority(-1)
-            Text(row.label).foregroundStyle(row.kind == .attention ? Theme.blue900 : Theme.gray900).fixedSize()
-            Spacer(minLength: 0)
-            Text(row.time).font(.geist(12).monospacedDigit()).foregroundStyle(Theme.gray900).fixedSize()
-        }
-        .font(.geist(13))
-        .lineLimit(1)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func note(_ text: String) -> some View {
-        Text(text).font(.geist(12)).foregroundStyle(Theme.gray900).fixedSize(horizontal: false, vertical: true)
     }
 }

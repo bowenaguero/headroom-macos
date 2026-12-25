@@ -94,7 +94,7 @@ final class ActivityTests: XCTestCase {
         ], now: now)
         XCTAssertEqual(rows.map(\.id), ["ask", "new", "old", "done", "idle"])
         XCTAssertEqual(rows.map(\.time), ["20s", "1m 12s", "1m 12s", "4m ago", ""])
-        XCTAssertEqual(rows.map(\.panelText), ["Needs permission", "Editing 1m 12s", "Reading 1m 12s", "Done", "Idle"])
+        XCTAssertEqual(rows.map(\.panelTime), [nil, "1m 12s", "1m 12s", nil, nil])
     }
 
     func testRowsTellFoldersOfTheSameNameApart() {

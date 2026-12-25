@@ -15,8 +15,10 @@ enum StatusItemImage {
     /// What Claude is doing, left of the ring.
     struct Activity {
         var strokes: [ActivityStroke]
-        /// Such as "Editing 1m 12s"; nil for the mark only.
+        /// Such as "Editing"; nil for the mark only.
         var text: String?
+        /// Such as "1m 12s", drawn quieter since it changes every second.
+        var time: String?
         /// nil for the plain look.
         var color: NSColor?
 
@@ -44,7 +46,11 @@ enum StatusItemImage {
         let attributed = text.map { label($0, color) }
         let textSize = attributed?.size() ?? .zero
         let gap: CGFloat = (showRing && attributed != nil) ? 4 : 0
-        let doing = activity?.text.map { label($0, activity?.color) }
+        let doing = activity?.text.map { text in
+            let all = NSMutableAttributedString(attributedString: label(text, activity?.color))
+            if let time = activity?.time { all.append(label(" \(time)", ink.withAlphaComponent(0.65))) }
+            return all
+        }
         let doingSize = doing?.size() ?? .zero
         let dividerX = activity == nil ? 0
             : Activity.markSize + (doing == nil ? 0 : Activity.gap + ceil(doingSize.width)) + Activity.dividerGap

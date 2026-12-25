@@ -160,8 +160,8 @@ public struct ActivityRow: Equatable, Identifiable, Sendable {
     public var time: String
     public var at: Double
 
-    /// What the menu bar says, such as "Editing 1m 12s".
-    public var panelText: String { kind == .working && !time.isEmpty ? "\(label) \(time)" : label }
+    /// The time the menu bar shows after the label, or nil for none.
+    public var panelTime: String? { kind == .working && !time.isEmpty ? time : nil }
 }
 
 /// Lists the open sessions for the menu, most urgent first, then the most
@@ -245,12 +245,13 @@ public enum ActivityMotion: String, CaseIterable, Sendable {
         func swing(_ t: Double) -> Double { (1 - cos(2 * .pi * t)) / 2 }
         switch self {
         case .burst:
-            // Four lines through the center, growing one after another.
-            return (0..<4).map { i in
+            // Eight rays, growing one after another. They leave the center
+            // open, since they would run into a blob there at this size.
+            return (0..<8).map { i in
                 let a = Double(i) * .pi / 4
-                let r = 0.16 + 0.26 * swing(t + Double(i) / 4)
-                let (dx, dy) = (r * sin(a), r * cos(a))
-                return ActivityStroke(x1: 0.5 - dx, y1: 0.5 - dy, x2: 0.5 + dx, y2: 0.5 + dy, width: 0.11)
+                let (x, y) = (sin(a), -cos(a))
+                let r = 0.24 + 0.2 * swing(t - Double(i) / 8)
+                return ActivityStroke(x1: 0.5 + 0.17 * x, y1: 0.5 + 0.17 * y, x2: 0.5 + r * x, y2: 0.5 + r * y, width: 0.1)
             }
         case .wave:
             return (0..<3).map { i in
@@ -281,13 +282,13 @@ public func activityStrokes(_ kind: ActivityKind, motion: ActivityMotion, phase:
     case .attention:
         return [ActivityStroke(x1: 0.5, y1: 0.5, x2: 0.5, y2: 0.5, width: 0.56)]
     case .stopped:
-        return [ActivityStroke(x1: 0.5, y1: 0.2, x2: 0.5, y2: 0.55, width: 0.14),
-                ActivityStroke(x1: 0.5, y1: 0.81, x2: 0.5, y2: 0.81, width: 0.15)]
+        return [ActivityStroke(x1: 0.5, y1: 0.18, x2: 0.5, y2: 0.54, width: 0.18),
+                ActivityStroke(x1: 0.5, y1: 0.83, x2: 0.5, y2: 0.83, width: 0.19)]
     case .done:
         return [ActivityStroke(x1: 0.2, y1: 0.53, x2: 0.41, y2: 0.73, width: 0.12),
                 ActivityStroke(x1: 0.41, y1: 0.73, x2: 0.8, y2: 0.29, width: 0.12)]
     case .idle:
-        return [ActivityStroke(x1: 0.5, y1: 0.5, x2: 0.5, y2: 0.5, width: 0.2)]
+        return [ActivityStroke(x1: 0.5, y1: 0.5, x2: 0.5, y2: 0.5, width: 0.28)]
     }
 }
 

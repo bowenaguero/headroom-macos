@@ -24,7 +24,7 @@ The macOS port of [Headroom](https://github.com/bowenaguero/headroom), the GNOME
 - **Usage history:** a chart of the current session, week or month, with your recent rate and a dashed line showing where it's heading. Readings stay on your Mac.
 - **Alerts** at 75%, 90% and 95% (or your own thresholds), and a *fresh again* alert when a limit you'd pushed resets.
 - **Claude Code usage by project:** tokens and an estimated cost for today or the last 7 days, read from Claude Code's logs on your Mac.
-- **What Claude is doing:** next to the ring, see when Claude Code is thinking, editing, running a command or compacting, and for how long, like *Editing 1m 12s*. It turns blue when Claude needs permission or has a question, and tells you when it's done or has hit a limit. The menu lists every open session and lets you pick the animation. Off until you [turn it on](#claude-activity).
+- **What Claude is doing:** next to the ring, see when Claude Code is thinking, editing, running a command or compacting, and for how long, like *Editing 1m 12s*. It turns blue when Claude needs permission or has a question, and tells you when it's done or has hit a limit. The menu lists every open session. Off until you [turn it on](#claude-activity).
 - **Adaptive refresh:** checks more often near a limit or while usage climbs, less often when nothing changes or you're away, and right after a window resets.
 - **Menu bar shortcuts:** scroll over the icon to switch between limits, middle-click it to refresh, and set a keyboard shortcut, such as ⌃⌥U, to open the menu from anywhere.
 - **Zero-setup sign-in** with your Claude Code login, or a claude.ai session key kept in your Keychain.
