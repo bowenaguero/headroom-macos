@@ -24,6 +24,7 @@ The macOS port of [Headroom](https://github.com/bowenaguero/headroom), the GNOME
 - **Usage history:** a chart of the current session, week or month, with your recent rate and a dashed line showing where it's heading. Readings stay on your Mac.
 - **Alerts** at 75%, 90% and 95% (or your own thresholds), and a *fresh again* alert when a limit you'd pushed resets.
 - **Claude Code usage by project:** tokens and an estimated cost for today or the last 7 days, read from Claude Code's logs on your Mac.
+- **What Claude is doing:** next to the ring, see when Claude Code is thinking, editing, running a command or compacting, and for how long, like *Editing 1m 12s*. It turns blue when Claude needs permission or has a question, and tells you when it's done or has hit a limit. The menu lists every open session and lets you pick the animation. Off until you [turn it on](#claude-activity).
 - **Adaptive refresh:** checks more often near a limit or while usage climbs, less often when nothing changes or you're away, and right after a window resets.
 - **Menu bar shortcuts:** scroll over the icon to switch between limits, middle-click it to refresh, and set a keyboard shortcut, such as ⌃⌥U, to open the menu from anywhere.
 - **Zero-setup sign-in** with your Claude Code login, or a claude.ai session key kept in your Keychain.
@@ -79,6 +80,18 @@ If your Claude Code config lives somewhere other than `~/.claude`, set the folde
 
 To use a session key, sign in at claude.ai in your browser, open the developer tools, copy the value of the `sessionKey` cookie (it starts with `sk-ant-`), and paste it in **Settings → Account**. It goes straight into your Keychain. Treat it like a password.
 
+## Claude activity
+
+Turning on **Settings → General → Show Claude activity** adds [hooks](https://code.claude.com/docs/en/hooks) to `settings.json` in your Claude Code folder. Claude Code then runs a small script at each step, which notes the session's state in a file that Headroom watches.
+
+- Your own hooks and settings are kept, and a copy of the file from before the change is saved next to it as `settings.json.headroom-backup`.
+- Turning it off takes only Headroom's hooks out again. Do that before you delete Headroom. If you forget, you can delete the entries that mention `Headroom`, and `~/Library/Application Support/Headroom`.
+- Hooks are read when a session starts or its settings change, so a session that's already open appears when it next does something.
+- After you approve a long command, *Needs permission* stays until the command finishes, because Claude Code doesn't report the approval itself.
+- Versions of Claude Code before 2.1.335 don't report interruptions. If you stop one of those while it's thinking, Headroom shows it as working for up to 15 minutes, or until your next prompt.
+- The animation stands still while **Reduce motion** is on in your Mac's accessibility settings.
+- It covers Claude Code on this Mac, not claude.ai chats.
+
 ## Differences from the GNOME version
 
 - **The keyboard shortcut** is set in **Settings → General → Open the menu**. Click **Set…**, then press the keys; it needs ⌘, ⌃ or ⌥ (or a function key). macOS SwiftUI has no API to open a menu bar window, so Headroom clicks its own menu bar item.
@@ -90,6 +103,7 @@ To use a session key, sign in at claude.ai in your browser, open the developer t
 - On its own, Headroom connects only to Anthropic (`api.anthropic.com` and `claude.ai`), over HTTPS, and only to read your usage. No telemetry, no analytics.
 - It connects to GitHub only when you press **Check for updates** or **Update and restart** in the settings. Nothing about you or your usage is sent.
 - Claude Code usage is read from the session logs in `~/.claude/projects`, in place. Only token counts, model names, times and project folder names are kept, in memory.
+- With **Show Claude activity** on, the session ID, folder, last event, tool name, process ID and times of each open Claude Code session are kept in `~/Library/Application Support/Headroom/activity`, and deleted when the session ends. Prompts, commands, file contents and replies are never saved.
 - Usage history (percentages and times only) never leaves your Mac. Delete the file to clear it.
 
 ## Development
@@ -101,9 +115,10 @@ make app       # build dist/Headroom.app and dist/Headroom-macOS.zip
 ```
 
 ```
-Sources/HeadroomCore/   parsing, pace forecast, polling, history, Claude Code logs, HTTP client, updates (Foundation only)
+Sources/HeadroomCore/   parsing, pace forecast, polling, history, Claude Code logs and activity, HTTP client, updates (Foundation only)
 Sources/Headroom/       the SwiftUI menu bar app: menu, settings, Keychain, notifications
                         (Theme.swift and Controls.swift hold the Geist colors, type and controls)
+Resources/activity.sh   run by Claude Code's hooks to note what a session is doing
 Resources/Fonts/        Geist Sans, bundled with the app
 Tests/                  XCTest, ported from the GNOME extension's tests
 scripts/bundle.sh       builds and signs Headroom.app

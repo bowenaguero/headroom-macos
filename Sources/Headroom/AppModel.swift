@@ -36,6 +36,7 @@ final class AppModel: ObservableObject {
     let prefs = Preferences.shared
     let credentials = KeychainCredentialStore.shared
     let updates = UpdateModel()
+    let activity = ActivityModel()
     private lazy var client = UsageClient(settings: prefs, credentials: credentials)
 
     private var poll = PollState()
@@ -76,6 +77,7 @@ final class AppModel: ObservableObject {
         statusItemEvents.onMiddleClick = { [weak self] in self?.refresh() }
         statusItemEvents.start()
         requestNotifications()
+        activity.start()
         tickTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 30_000_000_000)
@@ -88,12 +90,14 @@ final class AppModel: ObservableObject {
     /// A model that shows a fixed reading and never checks, for snapshots.
     private(set) var isPreview = false
 
-    init(preview result: UsageResult?, history: History = History(), error: UsageError? = nil, ledger: UsageLedger? = nil) {
+    init(preview result: UsageResult?, history: History = History(), error: UsageError? = nil, ledger: UsageLedger? = nil,
+         sessions: [ActivitySession]? = nil) {
         isPreview = true
         self.result = result
         self.history = history
         self.error = error
         self.ledger = ledger
+        if let sessions { activity.preview(sessions) }
         updatedAt = result == nil ? nil : Date().addingTimeInterval(error == nil ? 0 : -14 * 60)
         lastCheckAt = Date()
     }
@@ -143,10 +147,16 @@ final class AppModel: ObservableObject {
     func menuOpened() {
         guard !isPreview else { return }
         now = Date()
+        activity.menuOpened()
         scanLocal()
         guard !busy, error?.rateLimited != true else { return }
         let age = lastCheckAt.map { Date().timeIntervalSince($0) } ?? .infinity
         if age >= prefs.refreshInterval { refresh() }
+    }
+
+    func menuClosed() {
+        guard !isPreview else { return }
+        activity.menuClosed()
     }
 
     /// Something the user changed in the settings that affects what is fetched.
@@ -160,6 +170,8 @@ final class AppModel: ObservableObject {
             history = History()
             saveHistory()
             refresh()
+            // It may have been the Claude Code folder.
+            activity.sync()
         } else {
             objectWillChange.send()
             replan()

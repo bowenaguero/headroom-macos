@@ -33,6 +33,7 @@ struct MenuView: View {
                 .opacity(model.stale ? 0.6 : 1)
                 details(primary)
             }
+            ActivitySection(activity: model.activity)
             localSection
             footer
         }
@@ -41,6 +42,7 @@ struct MenuView: View {
         // Spend needs room for two amounts.
         .frame(width: model.usage?.extra?.limit == nil ? 360 : 392)
         .onAppear { model.menuOpened() }
+        .onDisappear { model.menuClosed() }
     }
 
     // MARK: Header

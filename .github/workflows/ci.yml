@@ -25,7 +25,7 @@ jobs:
       - name: Install linters
         run: pip install actionlint-py==1.7.12.25 shellcheck-py==0.12.0.1
       - name: ShellCheck
-        run: shellcheck scripts/*.sh
+        run: shellcheck scripts/*.sh Resources/activity.sh
       - name: actionlint
         run: actionlint
 
@@ -57,6 +57,7 @@ jobs:
       - name: Check the bundle
         run: |
           test -s dist/Headroom.app/Contents/Resources/AppIcon.icns
+          test -s dist/Headroom.app/Contents/Resources/activity.sh
           test -s dist/Headroom.app/Contents/Resources/Fonts/Geist-Regular.ttf
           plutil -extract CFBundleIconFile raw dist/Headroom.app/Contents/Info.plist
           lipo -archs dist/Headroom.app/Contents/MacOS/Headroom

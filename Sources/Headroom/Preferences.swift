@@ -23,6 +23,11 @@ enum PrefKey {
     static let notifyReset = "notifyReset"
     static let localAnalytics = "localAnalytics"
     static let localAnalyticsRange = "localAnalyticsRange"
+    static let activityEnabled = "activityEnabled"
+    static let activityLabels = "activityLabels"
+    static let activityMotion = "activityMotion"
+    static let activityOffer = "activityOffer"
+    static let activityFolder = "activityFolder"
     static let scrollToSwitch = "scrollToSwitch"
     static let middleClickRefresh = "middleClickRefresh"
     static let toggleMenuShortcut = "toggleMenuShortcut"
@@ -66,6 +71,11 @@ final class Preferences: UsageClientSettings, @unchecked Sendable {
             PrefKey.notifyReset: true,
             PrefKey.localAnalytics: true,
             PrefKey.localAnalyticsRange: LocalRange.today.rawValue,
+            PrefKey.activityEnabled: false,
+            PrefKey.activityLabels: true,
+            PrefKey.activityMotion: ActivityMotion.orbit.rawValue,
+            PrefKey.activityOffer: true,
+            PrefKey.activityFolder: "",
             PrefKey.scrollToSwitch: true,
             PrefKey.middleClickRefresh: true,
             PrefKey.toggleMenuShortcut: "",
@@ -107,6 +117,19 @@ final class Preferences: UsageClientSettings, @unchecked Sendable {
     var localRange: LocalRange {
         get { LocalRange(rawValue: defaults.string(forKey: PrefKey.localAnalyticsRange) ?? "") ?? .today }
         set { defaults.set(newValue.rawValue, forKey: PrefKey.localAnalyticsRange) }
+    }
+
+    var activityEnabled: Bool {
+        get { defaults.bool(forKey: PrefKey.activityEnabled) }
+        set { defaults.set(newValue, forKey: PrefKey.activityEnabled) }
+    }
+
+    var activityMotion: ActivityMotion { ActivityMotion(rawValue: defaults.string(forKey: PrefKey.activityMotion) ?? "") ?? .orbit }
+
+    /// The Claude Code folder whose settings have Headroom's hooks, or "".
+    var activityFolder: String {
+        get { defaults.string(forKey: PrefKey.activityFolder) ?? "" }
+        set { defaults.set(newValue, forKey: PrefKey.activityFolder) }
     }
 
     var toggleMenuShortcut: Shortcut? { Shortcut(serialized: defaults.string(forKey: PrefKey.toggleMenuShortcut) ?? "") }

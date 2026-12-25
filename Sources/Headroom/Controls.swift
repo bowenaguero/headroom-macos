@@ -56,10 +56,12 @@ struct GeistButtonStyle: ButtonStyle {
 }
 
 /// A row of choices in one frame, with the current one filled.
-struct GeistSegments: View {
+struct GeistSegments<Label: View>: View {
     var title: String
     @Binding var selection: String
     var options: [(value: String, label: String)]
+    /// Draws a choice, from its value and label.
+    @ViewBuilder var label: (String, String) -> Label
 
     var body: some View {
         HStack(spacing: 0) {
@@ -68,7 +70,7 @@ struct GeistSegments: View {
                 Button {
                     selection = option.value
                 } label: {
-                    Text(option.label)
+                    label(option.value, option.label)
                         .font(.geist(12, .medium))
                         .foregroundStyle(on ? Theme.gray1000 : Theme.gray900)
                         .padding(.horizontal, 8)
@@ -86,6 +88,12 @@ struct GeistSegments: View {
                 ForEach(options, id: \.value) { Text($0.label).tag($0.value) }
             }
         }
+    }
+}
+
+extension GeistSegments where Label == Text {
+    init(title: String, selection: Binding<String>, options: [(value: String, label: String)]) {
+        self.init(title: title, selection: selection, options: options) { Text($1) }
     }
 }
 

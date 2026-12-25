@@ -42,6 +42,7 @@ enum Theme {
     static let gray900 = Color(light: 0x4d4d4d, dark: 0xa0a0a0)
     static let gray1000 = Color(light: 0x171717, dark: 0xededed)
     static let blue700 = Color(light: 0x006bff, dark: 0x006efe)
+    static let blue900 = Color(nsColor: menuBarAttention)
     static let green700 = Color(light: 0x28a948, dark: 0x00ac3a)
     static let amber100 = Color(light: 0xfff6de, dark: 0x2a1700)
     static let amber400 = Color(light: 0xffdc73, dark: 0x5b3000)
@@ -76,6 +77,9 @@ enum Theme {
         case .critical: return red900
         }
     }
+
+    /// Claude needs you. Blue, since amber already means running low.
+    static let menuBarAttention = NSColor(light: 0x0068d6, dark: 0x52a8ff)
 
     /// Tones for the menu bar, readable on light and dark bars. They resolve
     /// when the icon is drawn.
