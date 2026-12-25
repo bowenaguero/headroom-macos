@@ -3,6 +3,7 @@
 // Debug builds only: renders the menu and the menu bar icon for fixed
 // readings into PNGs, so a design change can be looked at without an
 // account. Run with HEADROOM_SNAPSHOT_DIR=<dir> .build/debug/Headroom.
+// The readme-*.png files are the ones in docs/ that the README shows.
 
 #if DEBUG
 import AppKit
@@ -39,18 +40,8 @@ enum Snapshot {
         for scene in scenes {
             // Readings every few minutes (or hours, over a month) along the
             // climb, the way Headroom would have logged them.
-            let resetsAt = primaryWindow(scene.usage, now: now)?.resetsAt
-            let count = 120
-            var history = History()
-            for i in 0...count {
-                let f = Double(i) / Double(count)
-                let x = f * Double(scene.climb.count - 1)
-                let lo = Int(x.rounded(.down)), hi = min(lo + 1, scene.climb.count - 1)
-                let p = scene.climb[lo] + (scene.climb[hi] - scene.climb[lo]) * (x - Double(lo))
-                let t = now.addingTimeInterval(-scene.spanHours * 3600 * (1 - f))
-                history = recordSample(history, key: scene.historyKey, window: UsageWindow(percent: p, resetsAt: resetsAt),
-                                       lengthHours: 31 * 24, now: t).history
-            }
+            let history = sampleHistory(scene.climb, key: scene.historyKey, resetsAt: primaryWindow(scene.usage, now: now)?.resetsAt,
+                                        spanHours: scene.spanHours, now: now)
             let model = AppModel(preview: UsageResult(usage: scene.usage, source: "Claude Code", plan: scene.plan), history: history)
             models.append((scene.name, model))
         }
@@ -94,6 +85,7 @@ enum Snapshot {
                       to: dir.appendingPathComponent("settings-\(page.rawValue.lowercased())-\(scheme == .dark ? "dark" : "light").png"))
             }
         }
+        renderReadme(to: dir, now: now)
         let page = UpdateClient.releasesPage
         let release = AppRelease(version: "9.9.9", page: page, download: page, sha256: "")
         for (name, state) in [("available", .available(release)), ("current", .current),
@@ -109,6 +101,78 @@ enum Snapshot {
                 .environment(\.colorScheme, .light)
             write(view, appearance: NSAppearance(named: .aqua)!, to: dir.appendingPathComponent("update-\(name).png"))
         }
+    }
+
+    /// The README's pictures, drawn at 2x so they stay sharp on Retina displays.
+    private static func renderReadme(to dir: URL, now: Date) {
+        func reset(in hours: Double) -> String { ISO8601DateFormatter().string(from: now.addingTimeInterval(hours * 3600)) }
+        let json: JSON = [
+            "five_hour": ["utilization": 78, "resets_at": reset(in: 2.2)] as JSON,
+            "seven_day": ["utilization": 46, "resets_at": reset(in: 80)] as JSON,
+            "seven_day_opus": ["utilization": 76, "resets_at": reset(in: 80)] as JSON,
+            "seven_day_fable": ["utilization": 61, "resets_at": reset(in: 80)] as JSON,
+        ]
+        guard var usage = try? parseUsage(json) else { return }
+        usage.extra = ExtraUsage(used: 12.4, limit: 50, currency: "USD")
+        let climb = (0...20).map { 78 * pow(Double($0) / 20, 1.6) }
+        let menu = AppModel(preview: UsageResult(usage: usage, source: "Claude Code", plan: "max"),
+                            history: sampleHistory(climb, key: "session", resetsAt: usage.session?.resetsAt, spanHours: 2.8, now: now),
+                            ledger: readmeLedger(now: now),
+                            sessions: [session("PreToolUse", tool: "Edit", now: now), session("Stop", folder: "docs", now: now, ago: 250)])
+        let signIn = AppModel(preview: nil, error: UsageError("Log in to Claude Code, or add a claude.ai session key in Settings.", auth: true))
+        let calm = Usage(session: UsageWindow(percent: 42, resetsAt: now.addingTimeInterval(2.3 * 3600)))
+        // Without the longest label, so the picture can stay narrow, and without idle.
+        let states = sampleStates(now: now).filter { !["PreToolUse", "SessionStart"].contains($0.event) }.map {
+            AppModel(preview: UsageResult(usage: calm, source: "", plan: nil), sessions: [$0])
+        }
+        for scheme in [ColorScheme.light, .dark] {
+            let suffix = scheme == .dark ? "dark" : "light"
+            let appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!
+            for (name, model) in [("menu", menu), ("signin", signIn)] {
+                write(MenuOnDesktop(model: model).environment(\.colorScheme, scheme), appearance: appearance,
+                      to: dir.appendingPathComponent("readme-\(name)-\(suffix).png"), scale: 2)
+            }
+            let activity = VStack(spacing: 0) { ForEach(states.indices, id: \.self) { MenuBarStrip(model: states[$0]) } }
+                .frame(width: 340)
+                .environment(\.colorScheme, scheme)
+            write(activity, appearance: appearance, to: dir.appendingPathComponent("readme-activity-\(suffix).png"), scale: 2)
+        }
+    }
+
+    /// Readings along a climb, evenly spaced from its first value to its last.
+    private static func sampleHistory(_ climb: [Double], key: String, resetsAt: Date?, spanHours: Double, now: Date) -> History {
+        let count = 120
+        var history = History()
+        for i in 0...count {
+            let f = Double(i) / Double(count)
+            let x = f * Double(climb.count - 1)
+            let lo = Int(x.rounded(.down)), hi = min(lo + 1, climb.count - 1)
+            let p = climb[lo] + (climb[hi] - climb[lo]) * (x - Double(lo))
+            let t = now.addingTimeInterval(-spanHours * 3600 * (1 - f))
+            history = recordSample(history, key: key, window: UsageWindow(percent: p, resetsAt: resetsAt),
+                                   lengthHours: 31 * 24, now: t).history
+        }
+        return history
+    }
+
+    /// A day of Claude Code use, mostly cached input as in real logs.
+    private static func readmeLedger(now: Date) -> UsageLedger {
+        var ledger = UsageLedger()
+        let uses: [(project: String, model: String, input: Int, output: Int, cached: Int)] = [
+            ("web-app", "claude-opus-5-6", 1_600_000, 310_000, 9_200_000),
+            ("api", "claude-sonnet-5-6", 1_900_000, 260_000, 6_400_000),
+            ("docs", "claude-sonnet-5-6", 500_000, 90_000, 1_300_000),
+            ("scripts", "claude-haiku-5-5", 90_000, 30_000, 400_000),
+        ]
+        for (i, use) in uses.enumerated() {
+            let line = """
+            {"type":"assistant","timestamp":"\(ISO8601DateFormatter().string(from: now))","cwd":"/Users/me/\(use.project)",\
+            "requestId":"r\(i)","message":{"id":"m\(i)","model":"\(use.model)",\
+            "usage":{"input_tokens":\(use.input),"output_tokens":\(use.output),"cache_read_input_tokens":\(use.cached)}}}
+            """
+            if let event = parseLogLine(line) { ledger.add(folder: encodeProjectPath("/Users/me/\(use.project)"), event: event) }
+        }
+        return ledger
     }
 
     /// Claude Code use across a few projects today.
@@ -157,21 +221,55 @@ enum Snapshot {
     }
 
     /// Draws a view through a real window, so AppKit-backed controls render.
-    static func write<V: View>(_ view: V, appearance: NSAppearance, to url: URL) {
+    static func write<V: View>(_ view: V, appearance: NSAppearance, to url: URL, scale: CGFloat? = nil) {
         let host = NSHostingView(rootView: view)
         host.appearance = appearance
         let size = host.fittingSize
-        let window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
+        let window = SnapshotWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
                               backing: .buffered, defer: false)
+        window.scale = scale
         window.appearance = appearance
         window.contentView = host
         host.frame = NSRect(origin: .zero, size: size)
         host.layoutSubtreeIfNeeded()
         host.display()
-        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+        // Without a scale, the screen's own.
+        let rep = scale.map { scale in
+            NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width * scale), pixelsHigh: Int(size.height * scale),
+                             bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                             colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+        } ?? host.bitmapImageRepForCachingDisplay(in: host.bounds)
+        guard let rep else { return }
         rep.size = size
         host.cacheDisplay(in: host.bounds, to: rep)
         try? rep.representation(using: .png, properties: [:])?.write(to: url)
+    }
+}
+
+/// A window that can claim a Retina screen, so text is drawn at that scale
+/// on machines without one, such as CI.
+private final class SnapshotWindow: NSWindow {
+    var scale: CGFloat?
+    override var backingScaleFactor: CGFloat { scale ?? super.backingScaleFactor }
+}
+
+/// The menu as it hangs below the menu bar, over a plain desktop.
+private struct MenuOnDesktop: View {
+    var model: AppModel
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 10)
+        VStack(spacing: 0) {
+            MenuBarStrip(model: model)
+            MenuView()
+                .environmentObject(model)
+                .clipShape(shape)
+                .overlay(shape.strokeBorder(Color.primary.opacity(0.15)))
+                .padding(EdgeInsets(top: 6, leading: 16, bottom: 16, trailing: 16))
+        }
+        .background(scheme == .dark ? Color(white: 0.24) : Color(white: 0.8))
+        .fixedSize()
     }
 }
 

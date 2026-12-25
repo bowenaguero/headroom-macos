@@ -12,6 +12,13 @@ and get a heads-up before you run out.
 [![CI](https://github.com/bowenaguero/headroom-macos/actions/workflows/ci.yml/badge.svg)](https://github.com/bowenaguero/headroom-macos/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-171717)](LICENSE)
 
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/menu-dark.png">
+  <img src="docs/menu-light.png" alt="Headroom's menu open from the menu bar, where Claude Code shows as editing for 1 minute 12 seconds next to a ring at 78%: the current session runs out in about 31 minutes at your current pace and resets in 2 hours 12 minutes, with a chart of the session so far, two open Claude Code sessions, the weekly limits for all models, Fable and Opus, extra usage spend this month, and Claude Code usage by project for today" width="424">
+</picture>
+
 </div>
 
 The macOS port of [Headroom](https://github.com/bowenaguero/headroom), the GNOME Shell extension. Same features, same rules, as a native SwiftUI menu bar app.
@@ -76,6 +83,13 @@ If you use Claude Code, there's nothing to do.
 
 Headroom reads your Claude Code login with macOS's own `security` tool, the same one Claude Code saves it with, so macOS shouldn't ask for your keychain password. Headroom only reads the token; it never refreshes or rewrites it. When it expires, run `claude` once in a terminal.
 
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/signin-dark.png">
+  <img src="docs/signin-light.png" alt="Headroom's menu when not signed in, asking you to log in to Claude Code or add a claude.ai session key, with an Open settings button" width="392">
+</picture>
+</p>
+
 If your Claude Code config lives somewhere other than `~/.claude`, set the folder in **Settings → Account**. Headroom then reads `.credentials.json` from that folder instead of the Keychain.
 
 To use a session key, sign in at claude.ai in your browser, open the developer tools, copy the value of the `sessionKey` cookie (it starts with `sk-ant-`), and paste it in **Settings → Account**. It goes straight into your Keychain. Treat it like a password.
@@ -83,6 +97,13 @@ To use a session key, sign in at claude.ai in your browser, open the developer t
 ## Claude activity
 
 Turning on **Settings → General → Show Claude activity** adds [hooks](https://code.claude.com/docs/en/hooks) to `settings.json` in your Claude Code folder. Claude Code then runs a small script at each step, which notes the session's state in a file that Headroom watches.
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/activity-dark.png">
+  <img src="docs/activity-light.png" alt="The menu bar in each state, next to the usage ring: thinking, compacting, needs permission, has a question, done, and limit reached" width="340">
+</picture>
+</p>
 
 - Your own hooks and settings are kept, and a copy of the file from before the change is saved next to it as `settings.json.headroom-backup`.
 - Turning it off takes only Headroom's hooks out again. Do that before you delete Headroom. If you forget, you can delete the entries that mention `Headroom`, and `~/Library/Application Support/Headroom`.
@@ -112,6 +133,12 @@ Turning on **Settings → General → Show Claude activity** adds [hooks](https:
 swift test     # unit tests for HeadroomCore (also run on Linux)
 swift run      # run the app unbundled (notifications need the bundle)
 make app       # build dist/Headroom.app and dist/Headroom-macOS.zip
+```
+
+The screenshots above are drawn by the app itself, from made-up readings. To update them after a design change, take the `readme-*.png` files from the `snapshots` artifact of a CI run, or make them on a Mac, and save them in `docs/` without the `readme-` prefix:
+
+```bash
+swift build && HEADROOM_SNAPSHOT_DIR=snapshots .build/debug/Headroom
 ```
 
 ```
