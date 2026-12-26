@@ -324,7 +324,7 @@ struct MenuView: View {
         }
     }
 
-    // MARK: Claude Code
+    // MARK: Projects (Claude Code usage)
 
     @ViewBuilder
     private var localSection: some View {
@@ -333,7 +333,7 @@ struct MenuView: View {
             let s = ledger.summarize(since: rangeStart(range, now: model.now))
             MenuSection {
                 HStack {
-                    SectionTitle(text: "Claude Code")
+                    SectionTitle(text: "Projects")
                     GeistSegments(title: "Claude Code period", selection: $localRange,
                                   options: [(LocalRange.today.rawValue, "Today"), (LocalRange.week.rawValue, "7 days")])
                 }

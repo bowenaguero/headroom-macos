@@ -286,7 +286,7 @@ Open the settings from the gear button at the top of Headroom's menu. They are s
 | Show Claude activity | Off | Show what Claude Code is doing (see below) |
 | Label and timer | On | Show the activity's name and time in the menu bar, not only the animation |
 | Animation | Orbit | Orbit, Burst or Wave |
-| Claude Code usage | On | Show Claude Code tokens and estimated cost from the logs on this Mac |
+| Claude Code usage | On | List **Projects** in the menu, with Claude Code tokens and estimated cost from the logs on this Mac |
 | Claude Code period | Today | Count Claude Code usage for today or the last 7 days (also a switch in the menu) |
 
 With **Show Claude activity** on, the menu bar shows what Claude Code is doing next to the ring:
