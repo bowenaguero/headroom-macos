@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/bowenaguero/headroom-macos/compare/v0.6.0...v0.6.1) (2026-12-26)
+
+
+### Bug fixes
+
+* **menu:** call the list of open sessions Sessions ([#22](https://github.com/bowenaguero/headroom-macos/issues/22)) ([b713aba](https://github.com/bowenaguero/headroom-macos/commit/b713abad90a8a262e7d98b3718608d0562baf050))
+
 ## [0.6.0](https://github.com/bowenaguero/headroom-macos/compare/v0.5.0...v0.6.0) (2026-12-25)
 
 
