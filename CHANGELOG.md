@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/bowenaguero/headroom-macos/compare/v0.6.1...v0.7.0) (2026-12-26)
+
+
+### Features
+
+* **menu:** collapse the menu's sections by default, and refresh the README ([#24](https://github.com/bowenaguero/headroom-macos/issues/24)) ([9441082](https://github.com/bowenaguero/headroom-macos/commit/94410820f3aa9f168514fe35538c598d0575edba))
+* **menu:** give the menu's sections one shape and slide them open ([#25](https://github.com/bowenaguero/headroom-macos/issues/25)) ([986ff83](https://github.com/bowenaguero/headroom-macos/commit/986ff83e2a7f039b808016f8d72afc9c6f9091c0))
+
 ## [0.6.1](https://github.com/bowenaguero/headroom-macos/compare/v0.6.0...v0.6.1) (2026-12-26)
 
 
