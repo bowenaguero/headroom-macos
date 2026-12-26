@@ -227,7 +227,7 @@ struct MenuSection<Content: View>: View {
         }
         .background(RoundedRectangle(cornerRadius: 8).fill(isOpen ? Theme.panel : .clear))
         .animation(reduceMotion ? nil : .easeOut(duration: Self.duration), value: isOpen)
-        .padding(EdgeInsets(top: 0, leading: 8, bottom: 2, trailing: 8))
+        .padding(EdgeInsets(top: 0, leading: 8, bottom: 4, trailing: 8))
     }
 
     private func toggle() {
@@ -285,7 +285,7 @@ private struct SectionButtonStyle: ButtonStyle {
         var body: some View {
             configuration.label
                 .padding(.horizontal, 8)
-                .frame(height: 42)
+                .frame(height: 40)
                 .background(RoundedRectangle(cornerRadius: 8)
                     .fill(configuration.isPressed ? Theme.gray200 : hovering ? Theme.gray100 : .clear))
                 .contentShape(Rectangle())
