@@ -154,8 +154,8 @@ final class HistoryTests: XCTestCase {
         XCTAssertEqual(formatRate(nil), "")
         XCTAssertEqual(formatRate(0), "Idle lately")
         XCTAssertEqual(formatRate(0.01), "Idle lately")
-        XCTAssertEqual(formatRate(4.26), "+4.3% per hour lately")
-        XCTAssertEqual(formatRate(18.4), "+18% per hour lately")
-        XCTAssertEqual(formatRate(0.5, unit: "day"), "+12% per day lately")
+        XCTAssertEqual(formatRate(4.26), "Using 4.3% per hour")
+        XCTAssertEqual(formatRate(18.4), "Using 18% per hour")
+        XCTAssertEqual(formatRate(0.5, unit: "day"), "Using 12% per day")
     }
 }

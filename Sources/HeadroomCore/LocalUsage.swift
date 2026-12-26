@@ -239,7 +239,7 @@ public struct UsageLedger: Sendable {
         unkeyed = unkeyed.filter { $0.t >= cutoff }
     }
 
-    /// Totals in [since, until), by project and by model, sorted by cost then tokens.
+    /// Totals in [since, until), by project and by model, sorted by tokens.
     public func summarize(since: Double, until: Double = .infinity) -> UsageSummary {
         var total = UsageSummary()
         var projects: [String: UsageRow] = [:]
@@ -262,7 +262,6 @@ public struct UsageLedger: Sendable {
             bump(&modelRows, info.key, info.label, tokens, cost)
         }
         let order: (UsageRow, UsageRow) -> Bool = { a, b in
-            if a.cost != b.cost { return a.cost > b.cost }
             if a.tokens != b.tokens { return a.tokens > b.tokens }
             return a.label.localizedCompare(b.label) == .orderedAscending
         }

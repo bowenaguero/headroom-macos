@@ -176,71 +176,103 @@ struct Rule: View {
     }
 }
 
-/// A part of the menu, under a hairline that runs edge to edge. It opens and
-/// closes when its title is clicked, and stays the way it was left. While
-/// closed, the title carries a summary of what is inside.
-struct MenuSection<Control: View, Content: View>: View {
+/// A part of the menu. It opens and closes when its row is clicked, and stays
+/// the way it was left. The row reads the same either way: what it is, a few
+/// words on it, and one value.
+struct MenuSection<Content: View>: View {
     var part: MenuPart
     var title: String
-    var summary: String
-    var summaryColor: Color = Theme.gray900
-    /// Shown in place of the summary while open.
-    var meta: String = ""
-    /// Next to the title, only while open.
-    @ViewBuilder var control: Control
+    var detail: String
+    var value: String
+    var valueColor: Color = Theme.gray1000
     @ViewBuilder var content: Content
 
     @AppStorage(PrefKey.expandedSections) private var expanded = ""
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Keeps the content on screen while it slides shut.
+    @State private var closing = false
 
+    private static var duration: Double { 0.25 }
     private var isOpen: Bool { MenuPart.parse(expanded).contains(part) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 0) {
-                Button(action: toggle) {
-                    HStack(spacing: 6) {
-                        Text(title).font(.geist(13, .medium))
-                        Image(systemName: isOpen ? "chevron.down" : "chevron.right")
-                            .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(Theme.gray900)
-                            .frame(width: 12, height: 12)
-                            .accessibilityHidden(true)
-                        Spacer(minLength: 8)
-                        Text(isOpen ? meta : summary)
-                            .font(.geist(12).monospacedDigit())
-                            .foregroundStyle(isOpen ? Theme.gray900 : summaryColor)
-                    }
-                    .lineLimit(1)
+            Button(action: toggle) {
+                HStack(spacing: 8) {
+                    Text(title).font(.geist(14, .medium)).fixedSize().frame(minWidth: 84, alignment: .leading)
+                    Text(detail).font(.geist(12)).foregroundStyle(Theme.gray900)
+                    Spacer(minLength: 0)
+                    Text(value).font(.geist(14).monospacedDigit()).foregroundStyle(valueColor).fixedSize()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(Theme.gray900)
+                        .frame(width: 12, height: 12)
+                        .rotationEffect(.degrees(isOpen ? 90 : 0))
+                        .accessibilityHidden(true)
                 }
-                .buttonStyle(SectionButtonStyle())
-                .accessibilityValue([isOpen ? "Expanded" : "Collapsed", isOpen ? meta : summary].filter { !$0.isEmpty }.joined(separator: ", "))
-                if isOpen { control.padding(.trailing, 8) }
+                .lineLimit(1)
             }
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            if isOpen {
-                VStack(alignment: .leading, spacing: 8) { content }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(EdgeInsets(top: 0, leading: 16, bottom: 16, trailing: 16))
+            .buttonStyle(SectionButtonStyle())
+            .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
+            Fold(progress: isOpen ? 1 : 0) {
+                if isOpen || closing {
+                    VStack(alignment: .leading, spacing: 8) { content }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(EdgeInsets(top: 4, leading: 8, bottom: 12, trailing: 8))
+                        .allowsHitTesting(isOpen)
+                }
             }
+            .opacity(isOpen ? 1 : 0)
+            .clipped()
         }
-        .overlay(alignment: .top) { Rule() }
+        .background(RoundedRectangle(cornerRadius: 8).fill(isOpen ? Theme.panel : .clear))
+        .animation(reduceMotion ? nil : .easeOut(duration: Self.duration), value: isOpen)
+        .padding(EdgeInsets(top: 0, leading: 8, bottom: 4, trailing: 8))
     }
 
     private func toggle() {
+        if isOpen {
+            closing = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.duration) { closing = false }
+        }
         expanded = MenuPart.serialize(MenuPart.parse(expanded).symmetricDifference([part]))
     }
 }
 
-extension MenuSection where Control == EmptyView {
-    init(part: MenuPart, title: String, summary: String, summaryColor: Color = Theme.gray900, meta: String = "",
-         @ViewBuilder content: () -> Content) {
-        self.init(part: part, title: title, summary: summary, summaryColor: summaryColor, meta: meta,
-                  control: { EmptyView() }, content: content)
+/// Shows the top part of its content, from none of it to all, so that what is
+/// below moves along as it opens.
+private struct Fold: Layout {
+    var progress: Double
+
+    var animatableData: Double {
+        get { progress }
+        set { progress = newValue }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return CGSize(width: proposal.width ?? 0, height: 0) }
+        let size = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: size.width, height: size.height * CGFloat(progress))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading,
+                              proposal: ProposedViewSize(width: bounds.width, height: nil))
     }
 }
 
-/// A section's title, which lights up under the pointer.
+/// A quiet line at the end of a section.
+struct SectionNote: View {
+    var text: String
+
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text).font(.geist(12).monospacedDigit()).foregroundStyle(Theme.gray900).lineLimit(1)
+    }
+}
+
+/// A section's row, which lights up under the pointer.
 private struct SectionButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         Chrome(configuration: configuration)
@@ -253,8 +285,8 @@ private struct SectionButtonStyle: ButtonStyle {
         var body: some View {
             configuration.label
                 .padding(.horizontal, 8)
-                .frame(height: 32)
-                .background(RoundedRectangle(cornerRadius: Theme.controlRadius)
+                .frame(height: 40)
+                .background(RoundedRectangle(cornerRadius: 8)
                     .fill(configuration.isPressed ? Theme.gray200 : hovering ? Theme.gray100 : .clear))
                 .contentShape(Rectangle())
                 .onHover { hovering = $0 }

@@ -97,7 +97,7 @@ final class MonthlyLimitTests: XCTestCase {
         XCTAssertNil(dailyBudget(ExtraUsage(used: 300, limit: 300, currency: "USD"), resetsAt: reset, now: NOW))
 
         // 0.0583% an hour of $300 is $4.20 a day.
-        XCTAssertEqual(formatSpendRate(4.2 / 300 * 100 / 24, limit: 300), "+$4.20 a day lately")
+        XCTAssertEqual(formatSpendRate(4.2 / 300 * 100 / 24, limit: 300), "Spending $4.20 a day")
         XCTAssertEqual(formatSpendRate(0, limit: 300), "Idle lately")
         XCTAssertEqual(formatSpendRate(nil, limit: 300), "")
     }

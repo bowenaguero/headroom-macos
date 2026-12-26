@@ -114,10 +114,10 @@ final class LocalUsageTests: XCTestCase {
         ledger.add(folder: b, event: parseLogLine(line(id: "3", model: "claude-haiku-4-5", cwd: "/home/me/code/beta", usage: ["output_tokens": 1e6]))!)
         ledger.add(folder: b, event: parseLogLine(line(id: "4", model: "new-model", cwd: "/home/me/code/beta"))!)
         let s = ledger.summarize(since: 0)
-        XCTAssertEqual(s.projects.map(\.label), ["alpha", "beta"])
-        XCTAssertEqual(s.models.map(\.label), ["Opus 4.5", "Haiku 4.5", "new-model"])
-        XCTAssertEqual(s.projects[0].cost, 25 + 10 * 5 / 1e6, accuracy: 1e-9)
-        XCTAssertEqual(s.projects[1].requests, 3)
+        XCTAssertEqual(s.projects.map(\.label), ["beta", "alpha"])
+        XCTAssertEqual(s.models.map(\.label), ["Haiku 4.5", "Opus 4.5", "new-model"])
+        XCTAssertEqual(s.projects[1].cost, 25 + 10 * 5 / 1e6, accuracy: 1e-9)
+        XCTAssertEqual(s.projects[0].requests, 3)
         XCTAssertEqual(s.unpriced, 1)
     }
 

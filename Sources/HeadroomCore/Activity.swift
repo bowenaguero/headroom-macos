@@ -218,13 +218,14 @@ public func activityRows(_ sessions: [ActivitySession], now: Double) -> [Activit
     }
 }
 
-/// Sums up the open sessions in a few words, for when the list is closed.
-public func sessionsSummary(_ rows: [ActivityRow]) -> (text: String, attention: Bool) {
+/// Sums up the open sessions: what the first is doing and where, and a count.
+public func sessionsSummary(_ rows: [ActivityRow]) -> (detail: String, text: String, attention: Bool) {
     let waiting = rows.filter { $0.kind == .attention }
     if let first = waiting.first {
-        return (waiting.count == 1 ? first.label : "\(waiting.count) need you", true)
+        return waiting.count == 1 ? ("in \(first.name)", first.label, true) : ("", "\(waiting.count) need you", true)
     }
-    return (rows.isEmpty ? "None open" : "\(rows.count) open", false)
+    let busy = rows.first { $0.kind == .working }
+    return (busy.map { "\($0.label.lowercased()) in \($0.name)" } ?? "", rows.isEmpty ? "None open" : "\(rows.count) open", false)
 }
 
 /// Picks what the menu bar shows, or nil for nothing. Done goes away by
