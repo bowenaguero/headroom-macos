@@ -53,7 +53,7 @@ struct ActivitySection: View {
     var body: some View {
         if activity.enabled {
             MenuSection {
-                SectionTitle(text: "Right now")
+                SectionTitle(text: "Sessions")
                 VStack(spacing: 0) {
                     ForEach(activity.rows.prefix(Self.maxRows)) { item in
                         let reachable = activity.reachable.contains(item.id)
