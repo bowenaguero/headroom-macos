@@ -134,22 +134,6 @@ struct SparklineView: View {
     }
 }
 
-/// A small section title.
-struct SectionTitle: View {
-    var text: String
-    var meta: String = ""
-
-    var body: some View {
-        HStack {
-            Text(text).font(.geist(13, .medium))
-            Spacer()
-            if !meta.isEmpty {
-                Text(meta).font(.geist(12)).foregroundStyle(Theme.gray900)
-            }
-        }
-    }
-}
-
 /// A row with a name, a bar and a value.
 struct LimitRow: View {
     var name: String
@@ -192,14 +176,88 @@ struct Rule: View {
     }
 }
 
-/// A part of the menu, under a hairline that runs edge to edge.
-struct MenuSection<Content: View>: View {
+/// A part of the menu, under a hairline that runs edge to edge. It opens and
+/// closes when its title is clicked, and stays the way it was left. While
+/// closed, the title carries a summary of what is inside.
+struct MenuSection<Control: View, Content: View>: View {
+    var part: MenuPart
+    var title: String
+    var summary: String
+    var summaryColor: Color = Theme.gray900
+    /// Shown in place of the summary while open.
+    var meta: String = ""
+    /// Next to the title, only while open.
+    @ViewBuilder var control: Control
     @ViewBuilder var content: Content
 
+    @AppStorage(PrefKey.expandedSections) private var expanded = ""
+
+    private var isOpen: Bool { MenuPart.parse(expanded).contains(part) }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) { content }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(16)
-            .overlay(alignment: .top) { Rule() }
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                Button(action: toggle) {
+                    HStack(spacing: 6) {
+                        Text(title).font(.geist(13, .medium))
+                        Image(systemName: isOpen ? "chevron.down" : "chevron.right")
+                            .font(.system(size: 9, weight: .semibold))
+                            .foregroundStyle(Theme.gray900)
+                            .frame(width: 12, height: 12)
+                            .accessibilityHidden(true)
+                        Spacer(minLength: 8)
+                        Text(isOpen ? meta : summary)
+                            .font(.geist(12).monospacedDigit())
+                            .foregroundStyle(isOpen ? Theme.gray900 : summaryColor)
+                    }
+                    .lineLimit(1)
+                }
+                .buttonStyle(SectionButtonStyle())
+                .accessibilityValue([isOpen ? "Expanded" : "Collapsed", isOpen ? meta : summary].filter { !$0.isEmpty }.joined(separator: ", "))
+                if isOpen { control.padding(.trailing, 8) }
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            if isOpen {
+                VStack(alignment: .leading, spacing: 8) { content }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(EdgeInsets(top: 0, leading: 16, bottom: 16, trailing: 16))
+            }
+        }
+        .overlay(alignment: .top) { Rule() }
+    }
+
+    private func toggle() {
+        expanded = MenuPart.serialize(MenuPart.parse(expanded).symmetricDifference([part]))
+    }
+}
+
+extension MenuSection where Control == EmptyView {
+    init(part: MenuPart, title: String, summary: String, summaryColor: Color = Theme.gray900, meta: String = "",
+         @ViewBuilder content: () -> Content) {
+        self.init(part: part, title: title, summary: summary, summaryColor: summaryColor, meta: meta,
+                  control: { EmptyView() }, content: content)
+    }
+}
+
+/// A section's title, which lights up under the pointer.
+private struct SectionButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Chrome(configuration: configuration)
+    }
+
+    private struct Chrome: View {
+        var configuration: Configuration
+        @State private var hovering = false
+
+        var body: some View {
+            configuration.label
+                .padding(.horizontal, 8)
+                .frame(height: 32)
+                .background(RoundedRectangle(cornerRadius: Theme.controlRadius)
+                    .fill(configuration.isPressed ? Theme.gray200 : hovering ? Theme.gray100 : .clear))
+                .contentShape(Rectangle())
+                .onHover { hovering = $0 }
+        }
     }
 }

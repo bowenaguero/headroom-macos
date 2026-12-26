@@ -218,6 +218,15 @@ public func activityRows(_ sessions: [ActivitySession], now: Double) -> [Activit
     }
 }
 
+/// Sums up the open sessions in a few words, for when the list is closed.
+public func sessionsSummary(_ rows: [ActivityRow]) -> (text: String, attention: Bool) {
+    let waiting = rows.filter { $0.kind == .attention }
+    if let first = waiting.first {
+        return (waiting.count == 1 ? first.label : "\(waiting.count) need you", true)
+    }
+    return (rows.isEmpty ? "None open" : "\(rows.count) open", false)
+}
+
 /// Picks what the menu bar shows, or nil for nothing. Done goes away by
 /// itself, and like a stop it also goes once the menu has been opened.
 public func panelActivity(_ rows: [ActivityRow], now: Double, seenAt: Double) -> ActivityRow? {

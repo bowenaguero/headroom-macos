@@ -52,8 +52,9 @@ struct ActivitySection: View {
 
     var body: some View {
         if activity.enabled {
-            MenuSection {
-                SectionTitle(text: "Sessions")
+            let summary = sessionsSummary(activity.rows)
+            MenuSection(part: .sessions, title: "Sessions", summary: summary.text,
+                        summaryColor: summary.attention ? Theme.blue900 : Theme.gray900) {
                 VStack(spacing: 0) {
                     ForEach(activity.rows.prefix(Self.maxRows)) { item in
                         let reachable = activity.reachable.contains(item.id)

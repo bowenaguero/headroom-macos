@@ -20,6 +20,14 @@ final class UsageTests: XCTestCase {
         XCTAssertNil(parseUtilization(Double.nan))
     }
 
+    func testWeeklySummaryNamesTheFullestLimitOnceItRunsHigh() {
+        let all = (name: "", percent: 46.0), fable = (name: "Fable", percent: 61.0)
+        XCTAssertNil(weeklySummary([]))
+        XCTAssertEqual(weeklySummary([all, fable])?.name, "")
+        XCTAssertEqual(weeklySummary([all, fable, (name: "Opus", percent: 76)])?.name, "Opus")
+        XCTAssertEqual(weeklySummary([(name: "", percent: 80), (name: "Opus", percent: 80)])?.name, "")
+    }
+
     func testParseResetTime() {
         XCTAssertEqual(parseResetTime("2026-12-20T15:00:00.123Z")?.timeIntervalSince1970, 1797778800.123)
         XCTAssertEqual(parseResetTime("2026-12-20T15:00:00.123456+00:00")?.timeIntervalSince1970 ?? 0, 1797778800.123, accuracy: 0.001)
