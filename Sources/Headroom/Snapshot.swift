@@ -25,6 +25,12 @@ enum Snapshot {
     static func renderAll(to dir: URL) {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let now = Date()
+        // Every section open, except where a picture is of the closed ones.
+        let defaults = Preferences.shared.defaults
+        let before = defaults.object(forKey: PrefKey.expandedSections)
+        let open = MenuPart.serialize(Set(MenuPart.allCases))
+        defaults.set(open, forKey: PrefKey.expandedSections)
+        defer { defaults.set(before, forKey: PrefKey.expandedSections) }
         let monthStart = nextMonthStart(after: now).addingTimeInterval(-monthHours(endingAt: nextMonthStart(after: now)) * 3600)
         let monthElapsed = now.timeIntervalSince(monthStart) / 3600
         let scenes = [
@@ -139,6 +145,7 @@ enum Snapshot {
             "seven_day_fable": ["utilization": 61, "resets_at": reset(in: 80)] as JSON,
         ]
         guard var usage = try? parseUsage(json) else { return }
+        let open = MenuPart.serialize(Set(MenuPart.allCases))
         usage.extra = ExtraUsage(used: 12.4, limit: 50, currency: "USD")
         let climb = (0...20).map { 78 * pow(Double($0) / 20, 1.6) }
         let menu = AppModel(preview: UsageResult(usage: usage, source: "Claude Code", plan: "max"),
@@ -154,10 +161,12 @@ enum Snapshot {
         for scheme in [ColorScheme.light, .dark] {
             let suffix = scheme == .dark ? "dark" : "light"
             let appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!
-            for (name, model) in [("menu", menu), ("signin", signIn)] {
+            for (name, model, parts) in [("menu", menu, ""), ("menu-open", menu, open), ("signin", signIn, "")] {
+                Preferences.shared.defaults.set(parts, forKey: PrefKey.expandedSections)
                 write(MenuOnDesktop(model: model).environment(\.colorScheme, scheme), appearance: appearance,
                       to: dir.appendingPathComponent("readme-\(name)-\(suffix).png"), scale: 2)
             }
+            Preferences.shared.defaults.set(open, forKey: PrefKey.expandedSections)
             let activity = VStack(spacing: 0) { ForEach(states.indices, id: \.self) { MenuBarStrip(model: states[$0]) } }
                 .frame(width: 340)
                 .environment(\.colorScheme, scheme)

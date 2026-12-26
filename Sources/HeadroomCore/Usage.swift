@@ -446,3 +446,11 @@ public func formatAgo(_ date: Date?, now: Date = Date()) -> String {
     if hours < 24 { return "\(hours) h ago" }
     return "\(hours / 24) d ago"
 }
+
+/// The one limit to name when the weekly list is closed: the fullest once it
+/// runs high, since that is the one to know about, and the first until then.
+public func weeklySummary(_ limits: [(name: String, percent: Double)]) -> (name: String, percent: Double)? {
+    guard let first = limits.first else { return nil }
+    let fullest = limits.dropFirst().reduce(first) { $1.percent > $0.percent ? $1 : $0 }
+    return fullest.percent >= 75 ? fullest : first
+}
