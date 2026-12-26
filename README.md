@@ -19,7 +19,7 @@ and get a heads-up before you run out.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/menu-dark.png">
-  <img src="docs/menu-light.png" alt="Headroom's menu open from the menu bar, where Claude Code shows as editing for 1 minute 12 seconds next to a ring at 78%: the current session runs out in about 31 minutes at your current pace and resets in 2 hours 12 minutes, with a chart of the session so far, two open Claude Code sessions with their context and cache, the weekly limits for all models, Fable and Opus, extra usage spend this month, and Claude Code usage by project for today" width="424">
+  <img src="docs/menu-light.png" alt="Headroom's menu open from the menu bar, where Claude Code shows as editing for 1 minute 12 seconds next to a ring at 78%: the current session runs out in about 31 minutes at your current pace and resets in 2 hours 12 minutes, with a chart of the session so far, then a closed row for each other section with a summary: 2 sessions open, Opus at 76% of its weekly limit, $12.40 of $50.00 extra usage, and $23.65 of project usage today" width="424">
 </picture>
 
 </div>
@@ -47,7 +47,7 @@ Your current session usage (or weekly usage on plans without a 5-hour window, or
 <td width="50%" valign="top">
 
 **Every limit in one menu**<br>
-A large ring for the current session, then bars for the weekly limit, each per-model weekly limit your plan has, and extra usage spend this month. On a plan with only a monthly spend limit, it shows the money left and how much you can spend a day to last the month.
+A large ring for the current session, then a line each for your sessions, weekly limits, extra usage and projects. Click one to open it, with bars for the weekly limit and each per-model limit your plan has. It stays the way you left it. On a plan with only a monthly spend limit, it shows the money left and how much you can spend a day to last the month.
 
 </td>
 </tr>
@@ -152,6 +152,15 @@ Turn on **Week inside the ring** to draw the weekly limit as a second ring insid
 </td>
 </tr>
 </table>
+
+With every section open, the menu looks like this:
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/menu-open-dark.png">
+  <img src="docs/menu-open-light.png" alt="The menu with every section open: two Claude Code sessions with their context and cache, the weekly limits for all models, Fable and Opus, extra usage spend this month, and Claude Code usage by project for today" width="424">
+</picture>
+</p>
 
 ## Requirements
 
@@ -410,7 +419,7 @@ Claude Code access tokens expire from time to time, and Headroom deliberately ne
 
 <br>
 
-They only appear when your plan has them. Also check that **Per-model limits** is turned on in the settings.
+They only appear when your plan has them, under **Weekly limits** in the menu. Click it to open the list. Also check that **Per-model limits** is turned on in the settings.
 
 </details>
 
