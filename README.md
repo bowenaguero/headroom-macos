@@ -19,7 +19,7 @@ and get a heads-up before you run out.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/menu-dark.png">
-  <img src="docs/menu-light.png" alt="Headroom's menu open from the menu bar, where Claude Code shows as editing for 1 minute 12 seconds next to a ring at 78%: the 5-hour limit runs out in about 31 minutes at your current pace and resets in 2 hours 12 minutes, with a chart of the session so far, then a closed row for each other section: 2 sessions open, one of them editing in web-app, Opus at 76% of its weekly limit, $12.40 of $50 extra usage, and 22.1M tokens used today" width="424">
+  <img src="docs/menu-light.png" alt="Headroom's menu open from the menu bar, where Claude Code shows as editing for 1 minute 12 seconds next to a ring at 78%: the 5-hour limit runs out in about 31 minutes at your current pace and resets in 2 hours 12 minutes, with a chart of the session so far, then a closed row for each other section: 2 sessions open, one of them editing in web-app, Opus at 76% of its weekly limit, $12.40 of $50 extra usage, and 22.1M tokens used today" width="392">
 </picture>
 
 </div>
@@ -158,7 +158,7 @@ With every section open, the menu looks like this:
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/menu-open-dark.png">
-  <img src="docs/menu-open-light.png" alt="The menu with every section open: two Claude Code sessions with their context and cache, the weekly limits for all models, Fable and Opus, extra usage spent this month, and today's tokens by project" width="424">
+  <img src="docs/menu-open-light.png" alt="The menu with every section open: two Claude Code sessions with their context and cache, the weekly limits for all models, Fable and Opus, extra usage spent this month, and today's tokens by project" width="392">
 </picture>
 </p>
 
