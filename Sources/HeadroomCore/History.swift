@@ -174,12 +174,12 @@ public func sparklineSegments(_ samples: [Sample], resetsAt: Date?, lengthHours:
     return segments
 }
 
-/// "+12% per hour lately", or "Idle lately".
+/// "Using 12% per hour", or "Idle lately".
 public func formatRate(_ ratePerHour: Double?, unit: String = "hour") -> String {
     guard let ratePerHour else { return "" }
     let value = unit == "day" ? ratePerHour * 24 : ratePerHour
     let rounded = value >= 10 ? value.rounded() : (value * 10).rounded() / 10
     if rounded <= 0 { return "Idle lately" }
     let text = rounded == rounded.rounded() ? String(Int(rounded)) : String(rounded)
-    return "+\(text)% per \(unit) lately"
+    return "Using \(text)% per \(unit)"
 }

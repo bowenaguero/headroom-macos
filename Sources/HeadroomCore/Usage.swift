@@ -349,12 +349,12 @@ public func dailyBudget(_ extra: ExtraUsage, resetsAt: Date, now: Date = Date())
     return left / max(1, days)
 }
 
-/// A burn rate in percent per hour as spend per day: "+$4.20 a day lately".
+/// A burn rate in percent per hour as spend per day: "Spending $4.20 a day".
 public func formatSpendRate(_ ratePerHour: Double?, limit: Double, currency: String = "USD") -> String {
     guard let ratePerHour else { return "" }
     let perDay = ratePerHour * 24 / 100 * limit
     if perDay < 0.005 { return "Idle lately" }
-    return "+\(formatMoney(perDay, currency: currency)) a day lately"
+    return "Spending \(formatMoney(perDay, currency: currency)) a day"
 }
 
 /// The parts of a Claude Code login that Headroom uses.
