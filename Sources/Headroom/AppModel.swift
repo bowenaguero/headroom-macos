@@ -41,6 +41,8 @@ final class AppModel: ObservableObject {
     @Published private(set) var problem: ServiceProblem?
     /// Ticks so countdowns and "updated 2 min ago" stay current.
     @Published private(set) var now = Date()
+    /// The menu shows its details page, until it closes.
+    @Published var showsDetails = false
 
     let prefs = Preferences.shared
     let credentials = KeychainCredentialStore.shared
@@ -201,6 +203,7 @@ final class AppModel: ObservableObject {
     }
 
     func menuClosed() {
+        showsDetails = false
         guard !isPreview else { return }
         activity.menuClosed()
     }

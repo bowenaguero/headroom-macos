@@ -25,7 +25,6 @@ enum PrefKey {
     static let notifyReset = "notifyReset"
     static let localAnalytics = "localAnalytics"
     static let localAnalyticsRange = "localAnalyticsRange"
-    static let expandedSections = "expandedSections"
     static let activityEnabled = "activityEnabled"
     static let activityLabels = "activityLabels"
     static let activityMotion = "activityMotion"
@@ -34,20 +33,6 @@ enum PrefKey {
     static let scrollToSwitch = "scrollToSwitch"
     static let middleClickRefresh = "middleClickRefresh"
     static let toggleMenuShortcut = "toggleMenuShortcut"
-}
-
-/// The parts of the menu that open and close. The open ones are kept as a
-/// comma-separated list; the rest show only their title and a summary.
-enum MenuPart: String, CaseIterable {
-    case sessions, weekly, extra, projects
-
-    static func parse(_ text: String) -> Set<MenuPart> {
-        Set(text.split(separator: ",").compactMap { MenuPart(rawValue: String($0)) })
-    }
-
-    static func serialize(_ parts: Set<MenuPart>) -> String {
-        allCases.filter(parts.contains).map(\.rawValue).joined(separator: ",")
-    }
 }
 
 enum PanelMode: String, CaseIterable {
@@ -90,7 +75,6 @@ final class Preferences: UsageClientSettings, @unchecked Sendable {
             PrefKey.notifyReset: true,
             PrefKey.localAnalytics: true,
             PrefKey.localAnalyticsRange: LocalRange.today.rawValue,
-            PrefKey.expandedSections: "",
             PrefKey.activityEnabled: false,
             PrefKey.activityLabels: true,
             PrefKey.activityMotion: ActivityMotion.orbit.rawValue,

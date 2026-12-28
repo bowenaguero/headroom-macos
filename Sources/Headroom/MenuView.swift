@@ -11,8 +11,6 @@ struct MenuView: View {
     @AppStorage(PrefKey.showRemaining) private var showRemaining = false
     @AppStorage(PrefKey.colorIndicator) private var colors = true
     @AppStorage(PrefKey.showModels) private var showModels = true
-    @AppStorage(PrefKey.localAnalytics) private var localAnalytics = true
-    @AppStorage(PrefKey.localAnalyticsRange) private var localRange = LocalRange.today.rawValue
 
     @Environment(\.openURL) private var openURL
 
@@ -21,25 +19,11 @@ struct MenuView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            header
-            if let problem = model.problem { problemNotice(problem) }
-            if let message = model.message {
-                MessageView(message: message)
-                ActivitySection(activity: model.activity)
-            } else if let primary = model.primary {
-                if model.stale { staleNotice }
-                VStack(alignment: .leading, spacing: 16) {
-                    hero(primary)
-                    historyChart(primary)
-                }
-                .padding(EdgeInsets(top: 12, leading: 16, bottom: 16, trailing: 16))
-                .opacity(model.stale ? 0.6 : 1)
-                ActivitySection(activity: model.activity)
-                details(primary)
+            if model.showsDetails {
+                DetailsPage(activity: model.activity)
+            } else {
+                main
             }
-            localSection
-            ActivityOffer(activity: model.activity)
-            footer
         }
         .foregroundStyle(Theme.gray1000)
         .background(Theme.background100)
@@ -49,18 +33,36 @@ struct MenuView: View {
         .onDisappear { model.menuClosed() }
     }
 
+    /// What to know at a glance. The rest is on the details page.
+    @ViewBuilder
+    private var main: some View {
+        header
+        if let problem = model.problem { problemNotice(problem) }
+        if let message = model.message {
+            MessageView(message: message)
+        } else if let primary = model.primary {
+            if model.stale { staleNotice }
+            VStack(alignment: .leading, spacing: 16) {
+                hero(primary)
+                historyChart(primary)
+                limits(primary)
+            }
+            .padding(EdgeInsets(top: 12, leading: 16, bottom: 16, trailing: 16))
+            .opacity(model.stale ? 0.6 : 1)
+        }
+        ActivitySection(activity: model.activity)
+        DetailsLink(activity: model.activity)
+        Rule(inset: 16)
+        footer
+    }
+
     // MARK: Header
 
     private var header: some View {
         HStack(spacing: 8) {
             Text("Headroom").font(.geist(14, .semibold)).tracking(-0.28)
-            Text("v\(UpdateModel.version)").font(.geist(12)).foregroundStyle(Theme.gray900)
             if let plan = model.result?.plan, !plan.isEmpty {
-                Text(plan.prefix(1).uppercased() + plan.dropFirst())
-                    .font(.geist(12, .medium))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 1)
-                    .background(Capsule().fill(Theme.gray200))
+                Text(plan.prefix(1).uppercased() + plan.dropFirst()).font(.geist(12)).foregroundStyle(Theme.gray900)
             }
             Spacer()
             HStack(spacing: 4) {
@@ -161,7 +163,7 @@ struct MenuView: View {
         // by its date, since a countdown in days says little.
         if primary.kind == .monthly, let extra = model.usage?.extra, let limit = extra.limit, let resetsAt = primary.resetsAt {
             let left = formatMoneyCompact(max(0, limit - extra.used), currency: extra.currency)
-            // Without the time, which doesn't fit here. The spend section has it.
+            // Without the time, which doesn't fit here. It shows once the limit is reached.
             let resets = "resets \(formatResetDate(resetsAt, time: false))"
             let total = "of \(formatMoneyCompact(limit, currency: extra.currency))"
             if state == .limited {
@@ -171,6 +173,9 @@ struct MenuView: View {
             } else {
                 headline = "\(left) left"
                 detail = "\(total), \(resets)"
+                if let budget = dailyBudget(extra, resetsAt: resetsAt, now: now) {
+                    pace = "\(formatMoney(budget, currency: extra.currency)) a day until then"
+                }
             }
         }
         let forecastLine = state == .cool || state == .steady
@@ -206,9 +211,7 @@ struct MenuView: View {
                 if !pace.isEmpty {
                     HStack(spacing: 8) {
                         if forecastLine {
-                            Circle()
-                                .fill(state == .cool ? Theme.green700 : Theme.blue700)
-                                .frame(width: 8, height: 8)
+                            Circle().fill(Theme.green700).frame(width: 8, height: 8)
                         }
                         Text(pace)
                             .font(.geist(13))
@@ -223,6 +226,9 @@ struct MenuView: View {
 
     // MARK: History
 
+    /// A chart whose first reading is this far into the window says when it began.
+    private static let lateStart = 0.1
+
     @ViewBuilder
     private func historyChart(_ primary: PrimaryWindow) -> some View {
         let now = model.now
@@ -236,14 +242,19 @@ struct MenuView: View {
                 .foregroundStyle(Theme.gray900)
         } else {
             let nowX = primary.resetsAt != nil ? elapsedFraction(primary.resetsAt, lengthHours: primary.hours, now: now) : 1
-            let start = primary.resetsAt.map { "Since \(formatSince($0.addingTimeInterval(-primary.hours * 3600), now: now))" }
+            let start = primary.resetsAt?.addingTimeInterval(-primary.hours * 3600)
+            // Say so when the readings start late, or the empty part looks like no use.
+            let firstX = segments.first { !$0.isEmpty }?.first?.x ?? 0
+            let late = firstX > Self.lateStart
+                ? start.map { "Tracking since \(formatSince($0.addingTimeInterval(firstX * primary.hours * 3600), now: now))" } : nil
+            let since = start.map { "Since \(formatSince($0, now: now))" }
             let projection = Self.projection(primary, rate: rate, nowX: nowX, now: now)
             VStack(alignment: .leading, spacing: 4) {
                 SparklineView(segments: segments, nowX: primary.resetsAt != nil ? nowX : nil, projection: projection,
                               color: Theme.fill(primary.percent, colors: colors))
                     .frame(height: 44)
                 HStack {
-                    Text(primary.kind == .session ? start ?? "Last 5 hours" : primary.kind == .weekly ? "This week" : "This month")
+                    Text(late ?? (primary.kind == .session ? since ?? "Last 5 hours" : primary.kind == .weekly ? "This week" : "This month"))
                     Spacer()
                     if primary.kind == .monthly, let extra = model.usage?.extra, let limit = extra.limit {
                         Text(formatSpendRate(rate, limit: limit, currency: extra.currency))
@@ -265,111 +276,55 @@ struct MenuView: View {
         return (min(1, nowX + h / primary.hours), min(1, (primary.percent + rate * h) / 100))
     }
 
-    // MARK: Weekly limits and extra usage
+    // MARK: The other limits
 
+    /// The tightest weekly limit, and extra usage.
     @ViewBuilder
-    private func details(_ primary: PrimaryWindow) -> some View {
-        if let usage = model.usage {
-            let now = model.now
-            let fmt = { (p: Double) in showRemaining ? "\(Int(max(0, 100 - p).rounded()))% left" : "\(Int(p.rounded()))%" }
-            let weeklyRow = usage.weekly != nil && primary.kind != .weekly
-            let modelRows = showModels ? usage.models : []
-            let total: [(name: String, percent: Double)] = weeklyRow ? [(name: "", percent: usage.weekly?.percent ?? 0)] : []
-            let limits: [(name: String, percent: Double)] = total + modelRows.map { (name: $0.label, percent: $0.percent) }
-            if let fullest = weeklySummary(limits) {
-                let reset = usage.weekly?.resetsAt ?? usage.models.first?.resetsAt
-                MenuSection(part: .weekly, title: "Weekly limit",
-                            detail: [fullest.name, reset.map { "resets \(formatResetDay($0, now: now))" } ?? ""]
-                                .filter { !$0.isEmpty }.joined(separator: ", "),
-                            value: showRemaining ? fmt(fullest.percent) : "\(fmt(fullest.percent)) used",
-                            valueColor: Theme.text(fullest.percent, colors: colors)) {
-                    if weeklyRow, let w = usage.weekly {
-                        LimitRow(name: "All models", value: fmt(w.percent), fraction: w.percent / 100,
-                                 color: Theme.fill(w.percent, colors: colors), valueColor: Theme.text(w.percent, colors: colors),
-                                 marker: elapsedFraction(w.resetsAt, lengthHours: weekHours, now: now))
-                    }
-                    ForEach(modelRows, id: \.key) { m in
-                        LimitRow(name: m.label, value: fmt(m.percent), fraction: m.percent / 100,
-                                 color: Theme.fill(m.percent, colors: colors), valueColor: Theme.text(m.percent, colors: colors),
-                                 marker: elapsedFraction(m.resetsAt, lengthHours: weekHours, now: now))
-                    }
-                    if let reset { SectionNote("Resets \(formatClock(reset, now: now)). Marks show time passed.") }
-                }
-            }
-            if let extra = usage.extra { spend(extra, primary: primary, fmt: fmt) }
-        }
-    }
-
-    @ViewBuilder
-    private func spend(_ extra: ExtraUsage, primary: PrimaryWindow, fmt: (Double) -> String) -> some View {
+    private func limits(_ primary: PrimaryWindow) -> some View {
         let now = model.now
+        let tightest = tightestWeekly(model.weeklyLimits(models: showModels), now: now)
         // On a monthly-only plan the spend is the limit itself, not extra.
-        let monthly = primary.kind == .monthly
+        let extra = primary.kind == .monthly ? nil : model.usage?.extra
+        if tightest != nil || extra != nil {
+            VStack(alignment: .leading, spacing: 10) {
+                if let (limit, runsOutAt) = tightest {
+                    VStack(alignment: .leading, spacing: 4) {
+                        WeeklyLimitRow(name: limit.key == WeeklyLimit.total ? "Week" : "Week, \(limit.name)", window: limit.window, now: now)
+                        if let runsOutAt {
+                            Text(shortfall(limit.window, runsOutAt: runsOutAt))
+                                .font(.geist(12).monospacedDigit())
+                                .foregroundStyle(colors ? Theme.amber900 : Theme.gray900)
+                                // In line with the bar it explains.
+                                .padding(.leading, LimitRow.nameWidth + LimitRow.spacing)
+                        }
+                    }
+                }
+                if let extra { extraRow(extra) }
+            }
+        }
+    }
+
+    private func extraRow(_ extra: ExtraUsage) -> some View {
+        let money = { (amount: Double) in formatMoneyCompact(amount, currency: extra.currency) }
         let pct = extra.limit.map { extra.used / $0 * 100 } ?? 0
-        let spent = formatMoney(extra.used, currency: extra.currency)
-        MenuSection(part: .extra, title: monthly ? "Monthly spend" : "Extra usage",
-                    detail: extra.limit.map { "of \(formatMoneyCompact($0, currency: extra.currency)) this month" } ?? "this month",
-                    value: spent, valueColor: Theme.text(pct, colors: colors)) {
-            LimitRow(name: "Spent", value: extra.limit == nil ? spent : fmt(pct),
-                     fraction: pct / 100, color: Theme.fill(pct, colors: colors),
-                     valueColor: Theme.text(pct, colors: colors),
-                     marker: monthly ? elapsedFraction(primary.resetsAt, lengthHours: primary.hours, now: now) : nil,
-                     showMeter: extra.limit != nil)
-            if let limit = extra.limit {
-                let left = "\(formatMoney(max(0, limit - extra.used), currency: extra.currency)) left"
-                if monthly, let resetsAt = primary.resetsAt {
-                    if let budget = dailyBudget(extra, resetsAt: resetsAt, now: now) {
-                        LimitRow(name: "To last the month", value: "\(formatMoney(budget, currency: extra.currency)) a day",
-                                 fraction: 0, color: .clear, showMeter: false)
-                    }
-                    SectionNote("\(left), resets \(formatResetDate(resetsAt))")
-                } else {
-                    SectionNote("\(left) before your monthly limit")
-                }
-            }
-        }
+        let value = extra.limit.map { showRemaining ? "\(money(max(0, $0 - extra.used))) left" : "\(money(extra.used)) of \(money($0))" }
+        return LimitRow(name: "Extra usage", value: value ?? "\(money(extra.used)) this month", fraction: pct / 100,
+                        color: Theme.fill(pct, colors: colors), valueColor: Theme.text(pct, colors: colors),
+                        showMeter: extra.limit != nil)
     }
 
-    // MARK: Tokens (Claude Code usage)
-
-    @ViewBuilder
-    private var localSection: some View {
-        if localAnalytics, let ledger = model.ledger, ledger.size > 0 {
-            let range = LocalRange(rawValue: localRange) ?? .today
-            let s = ledger.summarize(since: rangeStart(range, now: model.now))
-            let empty = s.requests == 0
-            MenuSection(part: .projects, title: "Tokens used",
-                        detail: range == .today ? "today, by project" : "7 days, by project",
-                        value: empty ? (range == .today ? "None yet" : "None") : formatTokens(s.tokens)) {
-                if empty {
-                    SectionNote(range == .today ? "No Claude Code use yet today" : "No Claude Code use this week")
-                } else {
-                    // The busiest projects, then the rest as one more row.
-                    let rest = s.projects.dropFirst(3)
-                    let restTokens = rest.reduce(0) { $0 + $1.tokens }
-                    let top = max(s.projects.first?.tokens ?? 0, restTokens)
-                    ForEach(s.projects.prefix(3), id: \.key) { p in
-                        projectRow(p.label, tokens: p.tokens, top: top)
-                    }
-                    if !rest.isEmpty { projectRow("\(rest.count) more", tokens: restTokens, top: top) }
-                    SectionNote(s.models.prefix(3).map { "\($0.label) \(formatTokens($0.tokens))" }.joined(separator: ", "))
-                }
-                HStack(spacing: 8) {
-                    if s.cost > 0 {
-                        SectionNote("Worth \(s.unpriced > 0 ? "at least" : "about") \(formatCost(s.cost)) at API prices")
-                    }
-                    Spacer(minLength: 0)
-                    GeistSegments(title: "Claude Code period", selection: $localRange,
-                                  options: [(LocalRange.today.rawValue, "Today"), (LocalRange.week.rawValue, "7 days")])
-                        .fixedSize()
-                }
-            }
+    /// When a weekly limit runs out, against when it resets.
+    private func shortfall(_ window: UsageWindow, runsOutAt: Date) -> String {
+        let now = model.now
+        var out = formatResetDay(runsOutAt, now: now)
+        var resets = window.resetsAt.map { formatResetDay($0, now: now) }
+        // The same day takes the time to tell them apart.
+        if out == resets {
+            out = formatClock(runsOutAt, now: now)
+            resets = formatClock(window.resetsAt, now: now)
         }
-    }
-
-    private func projectRow(_ name: String, tokens: Double, top: Double) -> some View {
-        LimitRow(name: name, value: formatTokens(tokens), fraction: top > 0 ? tokens / top : 0,
-                 color: Theme.gray700, nameWidth: 96, meterWidth: 138)
+        let what = window.percent >= 100 ? "Limit reached" : "Runs out \(out)"
+        return resets.map { "\(what), resets \($0)" } ?? what
     }
 
     // MARK: Footer

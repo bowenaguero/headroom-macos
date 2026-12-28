@@ -20,12 +20,24 @@ final class UsageTests: XCTestCase {
         XCTAssertNil(parseUtilization(Double.nan))
     }
 
-    func testWeeklySummaryNamesTheFullestLimitOnceItRunsHigh() {
-        let all = (name: "", percent: 46.0), fable = (name: "Fable", percent: 61.0)
-        XCTAssertNil(weeklySummary([]))
-        XCTAssertEqual(weeklySummary([all, fable])?.name, "")
-        XCTAssertEqual(weeklySummary([all, fable, (name: "Opus", percent: 76)])?.name, "Opus")
-        XCTAssertEqual(weeklySummary([(name: "", percent: 80), (name: "Opus", percent: 80)])?.name, "")
+    func testTightestWeeklyIsTheOneThatRunsOutFirstElseTheFullestOrTheTotal() {
+        // Half the week has passed.
+        let half = NOW.addingTimeInterval(84 * 3600)
+        func limit(_ name: String, _ percent: Double, _ resetsAt: Date?) -> WeeklyLimit {
+            WeeklyLimit(key: name, name: name, window: UsageWindow(percent: percent, resetsAt: resetsAt))
+        }
+        func find(_ limits: WeeklyLimit...) -> String? {
+            tightestWeekly(limits, now: NOW).map { "\($0.limit.name)\($0.runsOutAt == nil ? "" : " runs out")" }
+        }
+        XCTAssertNil(find())
+        XCTAssertEqual(find(limit("All", 46, half), limit("Opus", 50, half)), "All", "at or under pace")
+        XCTAssertEqual(find(limit("All", 60, half), limit("Opus", 76, half)), "Opus runs out")
+        XCTAssertEqual(find(limit("All", 100, half), limit("Opus", 90, half)), "All runs out", "already reached")
+        XCTAssertEqual(find(limit("All", 40, half), limit("Opus", 90, nil)), "Opus", "high, with no reset time")
+        // 80% halfway: the rest takes a quarter as long as it took so far.
+        XCTAssertEqual(tightestWeekly([limit("Opus", 80, half)], now: NOW)?.runsOutAt, NOW.addingTimeInterval(21 * 3600))
+        // Early in the week the average says little.
+        XCTAssertEqual(find(limit("All", 40, NOW.addingTimeInterval(150 * 3600))), "All", "too early")
     }
 
     func testParseResetTime() {

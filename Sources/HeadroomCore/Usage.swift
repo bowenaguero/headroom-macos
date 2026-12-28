@@ -447,10 +447,35 @@ public func formatAgo(_ date: Date?, now: Date = Date()) -> String {
     return "\(hours / 24) d ago"
 }
 
-/// The one limit to name when the weekly list is closed: the fullest once it
-/// runs high, since that is the one to know about, and the first until then.
-public func weeklySummary(_ limits: [(name: String, percent: Double)]) -> (name: String, percent: Double)? {
+/// A weekly limit in the menu, for all models or for one.
+public struct WeeklyLimit: Equatable, Sendable {
+    public var key: String
+    public var name: String
+    public var window: UsageWindow
+
+    public init(key: String, name: String, window: UsageWindow) {
+        self.key = key
+        self.name = name
+        self.window = window
+    }
+}
+
+/// An average over the first stretch of a week says little about the rest of
+/// it, so a weekly limit is not said to run out before this much of it is used.
+private let weeklyForecastFrom = 50.0
+
+/// The one weekly limit to show in the menu: the one that runs out first if
+/// any does before it resets, else the fullest once it runs high, else the
+/// first. `runsOutAt` is when it runs out at the week's average rate, now if
+/// it already has, or nil when it lasts until the reset.
+public func tightestWeekly(_ limits: [WeeklyLimit], now: Date = Date()) -> (limit: WeeklyLimit, runsOutAt: Date?)? {
     guard let first = limits.first else { return nil }
-    let fullest = limits.dropFirst().reduce(first) { $1.percent > $0.percent ? $1 : $0 }
-    return fullest.percent >= 75 ? fullest : first
+    let short = limits.compactMap { limit -> (limit: WeeklyLimit, runsOutAt: Date)? in
+        if limit.window.percent >= 100 { return (limit, now) }
+        guard limit.window.percent >= weeklyForecastFrom else { return nil }
+        return forecast(limit.window, lengthHours: weekHours, now: now)?.hitsLimitAt.map { (limit, $0) }
+    }
+    if let soonest = short.min(by: { $0.runsOutAt < $1.runsOutAt }) { return (soonest.limit, soonest.runsOutAt) }
+    let fullest = limits.dropFirst().reduce(first) { $1.window.percent > $0.window.percent ? $1 : $0 }
+    return (fullest.window.percent >= 75 ? fullest : first, nil)
 }

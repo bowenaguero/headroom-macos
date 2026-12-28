@@ -34,8 +34,6 @@ extension Color {
 enum Theme {
     static let background100 = Color(light: 0xffffff, dark: 0x000000)
     static let background200 = Color(light: 0xfafafa, dark: 0x000000)
-    /// Behind an open section, quieter than anything Geist names.
-    static let panel = Color(light: 0xf7f7f7, dark: 0x111111)
     static let gray100 = Color(light: 0xf2f2f2, dark: 0x1a1a1a)
     static let gray200 = Color(light: 0xebebeb, dark: 0x1f1f1f)
     static let gray400 = Color(light: 0xeaeaea, dark: 0x2e2e2e)

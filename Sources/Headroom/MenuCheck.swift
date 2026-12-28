@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
-// Debug builds only: opens the real menu, opens and closes its sections, and
-// checks that it hangs from the menu bar the whole time. SwiftUI owns that
+// Debug builds only: opens the real menu, goes to its details page and back,
+// and checks that it hangs from the menu bar the whole time. SwiftUI owns that
 // window, so only a running app can tell. Run with
 // HEADROOM_MENU_CHECK=1 .build/debug/Headroom; it exits with 1 on a failure.
 
@@ -17,53 +17,51 @@ enum MenuCheck {
     private static let started = Date()
     private static var failures = 0
 
-    static func model() -> AppModel {
+    /// With one session, so that the details are the taller page.
+    private static let shown: AppModel = {
         let now = Date()
-        let usage = Usage(extra: ExtraUsage(used: 304.02, limit: 500, currency: "USD"))
-        return AppModel(preview: UsageResult(usage: usage, source: "Claude Code", plan: "enterprise"),
-                        ledger: Snapshot.sampleLedger(now: now), sessions: Snapshot.sampleSessions(now: now))
-    }
+        func reset(in hours: Double) -> String { ISO8601DateFormatter().string(from: now.addingTimeInterval(hours * 3600)) }
+        let json: JSON = [
+            "five_hour": ["utilization": 42, "resets_at": reset(in: 2)] as JSON,
+            "seven_day": ["utilization": 46, "resets_at": reset(in: 80)] as JSON,
+            "seven_day_opus": ["utilization": 40, "resets_at": reset(in: 80)] as JSON,
+            "seven_day_fable": ["utilization": 30, "resets_at": reset(in: 80)] as JSON,
+        ]
+        let usage = (try? parseUsage(json)) ?? Usage()
+        return AppModel(preview: UsageResult(usage: usage, source: "Claude Code", plan: "max"),
+                        ledger: Snapshot.sampleLedger(now: now), sessions: Array(Snapshot.sampleSessions(now: now).prefix(1)))
+    }()
+
+    static func model() -> AppModel { shown }
 
     static func run() async {
-        let defaults = Preferences.shared.defaults
-        let all = MenuPart.serialize(Set(MenuPart.allCases))
-        func set(_ parts: String) { defaults.set(parts, forKey: PrefKey.expandedSections) }
-
-        set("")
         await pause(3)
         print("macOS \(ProcessInfo.processInfo.operatingSystemVersionString)")
         MenuBarToggle.toggle()
-        await watch("open the menu, all sections closed")
+        await watch("open the menu")
         guard let menu else { print("FAIL: the menu did not open"); exit(1) }
         let short = menu.frame.height
-        // Sessions is the first of three rows of 44 points above the footer,
-        // and stays this far from the top however much is open below it.
-        let row = short - (40 + 3 * 44 - 20)
-        click(menu, fromTop: row)
-        await watch("click Sessions open", tallerThan: short)
-        click(menu, fromTop: row)
-        await watch("click Sessions closed", height: short)
-        set(all)
-        await watch("open all sections", tallerThan: short)
+        screenshot("main")
+        // The line that leads to the details is the last above the footer.
+        click(menu, x: 60, fromTop: short - (40 + 1 + 22))
+        await watch("click through to the details", tallerThan: short)
         let tall = menu.frame.height
-        screenshot("open")
-        set("")
-        await watch("close all sections", height: short)
-        screenshot("closed")
+        screenshot("details")
+        click(menu, x: 24, fromTop: 28)
+        await watch("click back", height: short)
+        shown.showsDetails = true
+        await watch("show the details", height: tall)
         await reopen()
-        await watch("reopen the menu", height: short)
-        set(all)
-        await watch("open all sections again", height: tall)
-        await reopen()
-        await watch("reopen the menu, sections still open", height: tall)
-        await reopen { set("") }
-        await watch("reopen the menu, sections closed meanwhile", height: short)
+        await watch("reopen the menu, back on its first page", height: short)
+        await reopen { shown.showsDetails = true }
+        await watch("reopen the menu, on the details meanwhile", height: tall)
+        shown.showsDetails = false
+        await pause(0.05)
+        shown.showsDetails = true
+        await pause(0.05)
+        shown.showsDetails = false
+        await watch("go back and forth quickly", height: short)
         screenshot("reopened")
-        set(all)
-        await pause(0.1)
-        set("")
-        await watch("close the sections halfway through opening", height: short)
-        set("")
         exit(failures == 0 ? 0 : 1)
     }
 
@@ -108,9 +106,9 @@ enum MenuCheck {
         print("  FAIL: \(message)")
     }
 
-    private static func click(_ window: NSWindow, fromTop y: CGFloat) {
+    private static func click(_ window: NSWindow, x: CGFloat, fromTop y: CGFloat) {
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            guard let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: 60, y: window.frame.height - y), modifierFlags: [],
+            guard let event = NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: window.frame.height - y), modifierFlags: [],
                                                  timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
                                                  context: nil, eventNumber: 0, clickCount: 1, pressure: 1) else { continue }
             NSApp.postEvent(event, atStart: false)
