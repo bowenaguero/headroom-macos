@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/bowenaguero/headroom-macos/compare/v0.7.0...v0.7.1) (2026-12-28)
+
+
+### Bug fixes
+
+* **menu:** keep the menu under the menu bar when its sections close ([#27](https://github.com/bowenaguero/headroom-macos/issues/27)) ([1c0ac4c](https://github.com/bowenaguero/headroom-macos/commit/1c0ac4c12c7b8d497e7f8b4893114273961c9e41))
+
 ## [0.7.0](https://github.com/bowenaguero/headroom-macos/compare/v0.6.1...v0.7.0) (2026-12-26)
 
 
