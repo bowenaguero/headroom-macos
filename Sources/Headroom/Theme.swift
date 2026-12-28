@@ -161,9 +161,9 @@ func formatSince(_ date: Date, now: Date = Date()) -> String {
 
 /// A reset date such as "Jan 1", with the time when it isn't local midnight
 /// ("Dec 31, 4:00 PM"), since monthly limits reset at midnight UTC.
-func formatResetDate(_ date: Date) -> String {
+func formatResetDate(_ date: Date, time: Bool = true) -> String {
     let f = DateFormatter()
-    let midnight = Calendar.current.startOfDay(for: date) == date
-    f.setLocalizedDateFormatFromTemplate(midnight ? "MMMd" : "MMMdjmm")
+    let dayOnly = !time || Calendar.current.startOfDay(for: date) == date
+    f.setLocalizedDateFormatFromTemplate(dayOnly ? "MMMd" : "MMMdjmm")
     return f.string(from: date)
 }

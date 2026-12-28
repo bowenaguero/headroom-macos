@@ -44,6 +44,7 @@ struct MenuView: View {
         .foregroundStyle(Theme.gray1000)
         .background(Theme.background100)
         .frame(width: 360)
+        .fitsMenuWindow()
         .onAppear { model.menuOpened() }
         .onDisappear { model.menuClosed() }
     }
@@ -160,7 +161,8 @@ struct MenuView: View {
         // by its date, since a countdown in days says little.
         if primary.kind == .monthly, let extra = model.usage?.extra, let limit = extra.limit, let resetsAt = primary.resetsAt {
             let left = formatMoneyCompact(max(0, limit - extra.used), currency: extra.currency)
-            let resets = "resets \(formatResetDate(resetsAt))"
+            // Without the time, which doesn't fit here. The spend section has it.
+            let resets = "resets \(formatResetDate(resetsAt, time: false))"
             let total = "of \(formatMoneyCompact(limit, currency: extra.currency))"
             if state == .limited {
                 detail = "Resets \(formatResetDate(resetsAt))"

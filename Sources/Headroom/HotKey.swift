@@ -86,6 +86,11 @@ enum MenuBarToggle {
         window.className.contains("StatusBarWindow")
     }
 
+    /// Whether a window is the one that opens from the menu bar icon.
+    static func isMenuWindow(_ window: NSWindow) -> Bool {
+        window.className.contains("MenuBarExtraWindow")
+    }
+
     @MainActor
     private static func findButton(in view: NSView?) -> NSStatusBarButton? {
         guard let view else { return nil }
