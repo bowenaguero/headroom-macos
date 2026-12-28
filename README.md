@@ -470,6 +470,19 @@ The app icon is drawn from `Resources/icon/AppIcon.svg`. After changing it, run 
 </details>
 
 <details>
+<summary><b>Check the menu's window</b></summary>
+
+<br>
+
+macOS sizes the menu's window differently depending on its version and the SDK the app was built with. This opens the real menu, opens and closes its sections, and checks that it stays under the menu bar. CI runs it on macOS 26.
+
+```bash
+swift build && HEADROOM_MENU_CHECK=1 .build/debug/Headroom
+```
+
+</details>
+
+<details>
 <summary><b>Update the screenshots</b></summary>
 
 <br>

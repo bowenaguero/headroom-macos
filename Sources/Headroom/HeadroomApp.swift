@@ -8,7 +8,7 @@ import SwiftUI
 
 @main
 struct HeadroomApp: App {
-    @StateObject private var model = AppModel()
+    @StateObject private var model = Self.makeModel()
 
     init() {
         // A menu bar app: no Dock icon, even when run outside the bundle.
@@ -19,7 +19,19 @@ struct HeadroomApp: App {
             Snapshot.renderAll(to: URL(fileURLWithPath: dir))
             exit(0)
         }
+        if MenuCheck.isOn {
+            setvbuf(stdout, nil, _IOLBF, 0)
+            Task { @MainActor in await MenuCheck.run() }
+        }
         #endif
+    }
+
+    @MainActor
+    private static func makeModel() -> AppModel {
+        #if DEBUG
+        if MenuCheck.isOn { return MenuCheck.model() }
+        #endif
+        return AppModel()
     }
 
     var body: some Scene {
