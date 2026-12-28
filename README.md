@@ -158,7 +158,7 @@ The line with your tokens opens the details:
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/menu-details-dark.png">
-  <img src="docs/menu-details-light.png" alt="The menu's details page: the weekly limits for all models, Fable and Opus with marks for how much of the week has passed, today's tokens by project and model, and the context one session carries" width="392">
+  <img src="docs/menu-details-light.png" alt="The menu's details page: the weekly limits for all models, Fable and Opus with marks for how much of the week has passed, today's tokens by project and model, and the context each session carries" width="392">
 </picture>
 </p>
 

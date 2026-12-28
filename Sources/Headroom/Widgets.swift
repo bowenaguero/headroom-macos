@@ -157,8 +157,8 @@ struct LimitRow: View {
                     .frame(minWidth: 60, maxWidth: 124)
                     .layoutPriority(1)
             }
-            Spacer(minLength: 0)
             Text(value).monospacedDigit().foregroundStyle(valueColor).fixedSize()
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .font(.geist(13))
     }
