@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/bowenaguero/headroom-macos/compare/v0.7.1...v0.8.0) (2026-12-28)
+
+
+### Features
+
+* **menu:** replace the expandable sections with one page and a details page ([#29](https://github.com/bowenaguero/headroom-macos/issues/29)) ([ccebe22](https://github.com/bowenaguero/headroom-macos/commit/ccebe221b99982fd5ee7d6a1e257cc03aa79bd7f))
+
 ## [0.7.1](https://github.com/bowenaguero/headroom-macos/compare/v0.7.0...v0.7.1) (2026-12-28)
 
 
