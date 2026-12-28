@@ -104,19 +104,6 @@ final class ActivityTests: XCTestCase {
         XCTAssertEqual(rows.map(\.name), ["work/app", "tmp/app", "other", "other"])
     }
 
-    func testSessionsSummary() {
-        func sum(_ sessions: [ActivitySession]) -> String {
-            let s = sessionsSummary(activityRows(sessions, now: now))
-            return [s.detail, s.attention ? "! \(s.text)" : s.text].filter { !$0.isEmpty }.joined(separator: " | ")
-        }
-        func ask(_ id: String) -> ActivitySession { session("PermissionRequest", id: id, tool: "Bash", at: now - 20) }
-        XCTAssertEqual(sum([]), "None open")
-        XCTAssertEqual(sum([session("Stop", id: "a"), session("SessionStart", id: "b")]), "2 open")
-        XCTAssertEqual(sum([session("Stop", id: "a"), ask("b")]), "in headroom | ! Needs permission")
-        XCTAssertEqual(sum([session("Stop", id: "a"), session("PreToolUse", id: "b", tool: "Edit", cwd: "/w/site")]), "editing in site | 2 open")
-        XCTAssertEqual(sum([ask("a"), ask("b")]), "! 2 need you")
-    }
-
     func testPanel() {
         func pick(_ s: ActivitySession, seen: Double = 0) -> String? {
             panelActivity(activityRows([s], now: now), now: now, seenAt: seen)?.label

@@ -134,8 +134,12 @@ struct SparklineView: View {
     }
 }
 
-/// A row with a name, a bar and a value.
+/// A limit or a project: a name, a bar and a value.
 struct LimitRow: View {
+    /// The same for every row, so the bars line up.
+    static let nameWidth: CGFloat = 92
+    static let spacing: CGFloat = 12
+
     var name: String
     var value: String
     var fraction: Double
@@ -143,126 +147,35 @@ struct LimitRow: View {
     var valueColor: Color = Theme.gray1000
     var marker: Double?
     var showMeter = true
-    /// Fixes the name's width and cuts off longer ones; nil fits the name.
-    var nameWidth: CGFloat?
-    var meterWidth: CGFloat = 150
 
     var body: some View {
-        HStack(spacing: 12) {
-            Group {
-                if let nameWidth {
-                    Text(name).lineLimit(1).frame(width: nameWidth, alignment: .leading)
-                } else {
-                    Text(name).fixedSize().frame(minWidth: 84, alignment: .leading)
-                }
-            }
-            .foregroundStyle(Theme.gray900)
+        HStack(spacing: Self.spacing) {
+            Text(name).lineLimit(1).frame(width: Self.nameWidth, alignment: .leading)
             if showMeter {
+                // Narrower beside a long amount.
                 MeterView(fraction: fraction, color: color, marker: marker)
-                    .frame(minWidth: 60, maxWidth: meterWidth)
+                    .frame(minWidth: 60, maxWidth: 124)
                     .layoutPriority(1)
             }
-            Spacer(minLength: 0)
             Text(value).monospacedDigit().foregroundStyle(valueColor).fixedSize()
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .font(.geist(13))
     }
 }
 
-/// A hairline between sections.
+/// A hairline between blocks.
 struct Rule: View {
-    var body: some View {
-        Theme.gray400.frame(height: 1)
-    }
-}
-
-/// A part of the menu. It opens and closes when its row is clicked, and stays
-/// the way it was left. The row reads the same either way: what it is, a few
-/// words on it, and one value.
-struct MenuSection<Content: View>: View {
-    var part: MenuPart
-    var title: String
-    var detail: String
-    var value: String
-    var valueColor: Color = Theme.gray1000
-    @ViewBuilder var content: Content
-
-    @AppStorage(PrefKey.expandedSections) private var expanded = ""
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Keeps the content on screen while it slides shut.
-    @State private var closing = false
-
-    private static var duration: Double { 0.25 }
-    private var isOpen: Bool { MenuPart.parse(expanded).contains(part) }
+    /// The menu's stay in line with its text.
+    var inset: CGFloat = 0
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Button(action: toggle) {
-                HStack(spacing: 8) {
-                    Text(title).font(.geist(14, .medium)).fixedSize().frame(minWidth: 84, alignment: .leading)
-                    Text(detail).font(.geist(12)).foregroundStyle(Theme.gray900)
-                    Spacer(minLength: 0)
-                    Text(value).font(.geist(14).monospacedDigit()).foregroundStyle(valueColor).fixedSize()
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(Theme.gray900)
-                        .frame(width: 12, height: 12)
-                        .rotationEffect(.degrees(isOpen ? 90 : 0))
-                        .accessibilityHidden(true)
-                }
-                .lineLimit(1)
-            }
-            .buttonStyle(SectionButtonStyle())
-            .accessibilityValue(isOpen ? "Expanded" : "Collapsed")
-            Fold(progress: isOpen ? 1 : 0) {
-                if isOpen || closing {
-                    VStack(alignment: .leading, spacing: 8) { content }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(EdgeInsets(top: 4, leading: 8, bottom: 12, trailing: 8))
-                        .allowsHitTesting(isOpen)
-                }
-            }
-            .opacity(isOpen ? 1 : 0)
-            .clipped()
-        }
-        .background(RoundedRectangle(cornerRadius: 8).fill(isOpen ? Theme.panel : .clear))
-        .animation(reduceMotion ? nil : .easeOut(duration: Self.duration), value: isOpen)
-        .padding(EdgeInsets(top: 0, leading: 8, bottom: 4, trailing: 8))
-    }
-
-    private func toggle() {
-        if isOpen {
-            closing = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.duration) { closing = false }
-        }
-        expanded = MenuPart.serialize(MenuPart.parse(expanded).symmetricDifference([part]))
+        Theme.gray400.frame(height: 1).padding(.horizontal, inset)
     }
 }
 
-/// Shows the top part of its content, from none of it to all, so that what is
-/// below moves along as it opens.
-private struct Fold: Layout {
-    var progress: Double
-
-    var animatableData: Double {
-        get { progress }
-        set { progress = newValue }
-    }
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        guard let content = subviews.first else { return CGSize(width: proposal.width ?? 0, height: 0) }
-        let size = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-        return CGSize(width: size.width, height: size.height * CGFloat(progress))
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        subviews.first?.place(at: bounds.origin, anchor: .topLeading,
-                              proposal: ProposedViewSize(width: bounds.width, height: nil))
-    }
-}
-
-/// A quiet line at the end of a section.
-struct SectionNote: View {
+/// Secondary words on a line of their own.
+struct QuietText: View {
     var text: String
 
     init(_ text: String) { self.text = text }
@@ -272,23 +185,28 @@ struct SectionNote: View {
     }
 }
 
-/// A section's row, which lights up under the pointer.
-private struct SectionButtonStyle: ButtonStyle {
+/// A row that lights up under the pointer, reaching past the text on both sides.
+struct RowButtonStyle: ButtonStyle {
+    /// Off for a row that leads nowhere.
+    var active = true
+    var verticalPadding: CGFloat = 4
+
     func makeBody(configuration: Configuration) -> some View {
-        Chrome(configuration: configuration)
+        Chrome(style: self, configuration: configuration)
     }
 
     private struct Chrome: View {
-        var configuration: Configuration
+        var style: RowButtonStyle
+        var configuration: ButtonStyleConfiguration
         @State private var hovering = false
 
         var body: some View {
+            let shape = RoundedRectangle(cornerRadius: Theme.controlRadius)
             configuration.label
                 .padding(.horizontal, 8)
-                .frame(height: 40)
-                .background(RoundedRectangle(cornerRadius: 8)
-                    .fill(configuration.isPressed ? Theme.gray200 : hovering ? Theme.gray100 : .clear))
-                .contentShape(Rectangle())
+                .padding(.vertical, style.verticalPadding)
+                .background(shape.fill(!style.active ? .clear : configuration.isPressed ? Theme.gray200 : hovering ? Theme.gray100 : .clear))
+                .contentShape(shape)
                 .onHover { hovering = $0 }
         }
     }
