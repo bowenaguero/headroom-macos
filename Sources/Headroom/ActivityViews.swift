@@ -43,7 +43,7 @@ struct ActivityIcon: View {
     }
 }
 
-/// Open Claude Code sessions, always listed, or the offer to show them.
+/// Open Claude Code sessions, or the offer to show them.
 struct ActivitySection: View {
     @ObservedObject var activity: ActivityModel
     @AppStorage(PrefKey.activityMotion) private var motion = ActivityMotion.orbit.rawValue
@@ -52,7 +52,6 @@ struct ActivitySection: View {
 
     var body: some View {
         if activity.enabled {
-            Rule(inset: 16)
             VStack(alignment: .leading, spacing: 2) {
                 ForEach(activity.rows.prefix(Self.maxRows)) { item in
                     let reachable = activity.reachable.contains(item.id)
@@ -67,14 +66,13 @@ struct ActivitySection: View {
                     note("and \(activity.rows.count - Self.maxRows) more")
                 }
             }
-            .padding(8)
+            .padding(EdgeInsets(top: 2, leading: 8, bottom: 8, trailing: 8))
         } else {
             ActivityOffer(activity: activity)
         }
     }
 
-    /// The mark and folder, then the state and time. A cache about to expire
-    /// is worth a second line; the rest is in the details.
+    /// The mark and folder, then the state and time, over what it carries.
     private func row(_ row: ActivityRow) -> some View {
         let ink = row.kind == .attention ? Theme.blue900 : row.kind == .idle ? Theme.gray900 : Theme.gray1000
         return VStack(alignment: .leading, spacing: 0) {
@@ -90,10 +88,10 @@ struct ActivitySection: View {
                     .fixedSize()
                     .frame(minWidth: 48, alignment: .trailing)
             }
-            if let note = row.note, note.warn {
-                Text(note.cache.prefix(1).uppercased() + note.cache.dropFirst())
+            if let note = row.note, !note.text.isEmpty {
+                Text([note.text, note.cache].filter { !$0.isEmpty }.joined(separator: ", "))
                     .font(.geist(12).monospacedDigit())
-                    .foregroundStyle(Theme.amber900)
+                    .foregroundStyle(note.warn ? Theme.amber900 : Theme.gray900)
                     // In line with the folder's name.
                     .padding(.leading, 24)
             }
@@ -115,7 +113,6 @@ private struct ActivityOffer: View {
 
     var body: some View {
         if offer {
-            Rule(inset: 16)
             HStack(spacing: 4) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("See what Claude is doing").font(.geist(13))
@@ -133,7 +130,7 @@ private struct ActivityOffer: View {
                     .help("Don’t show this again")
                     .accessibilityLabel("Don’t show this again")
             }
-            .padding(EdgeInsets(top: 12, leading: 16, bottom: 12, trailing: 8))
+            .padding(EdgeInsets(top: 4, leading: 16, bottom: 12, trailing: 8))
         }
     }
 }

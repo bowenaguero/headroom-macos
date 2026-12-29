@@ -189,7 +189,6 @@ struct QuietText: View {
 struct RowButtonStyle: ButtonStyle {
     /// Off for a row that leads nowhere.
     var active = true
-    var verticalPadding: CGFloat = 4
 
     func makeBody(configuration: Configuration) -> some View {
         Chrome(style: self, configuration: configuration)
@@ -204,7 +203,7 @@ struct RowButtonStyle: ButtonStyle {
             let shape = RoundedRectangle(cornerRadius: Theme.controlRadius)
             configuration.label
                 .padding(.horizontal, 8)
-                .padding(.vertical, style.verticalPadding)
+                .padding(.vertical, 4)
                 .background(shape.fill(!style.active ? .clear : configuration.isPressed ? Theme.gray200 : hovering ? Theme.gray100 : .clear))
                 .contentShape(shape)
                 .onHover { hovering = $0 }

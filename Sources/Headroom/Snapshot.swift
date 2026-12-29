@@ -66,11 +66,10 @@ enum Snapshot {
                 }
                 .environment(\.colorScheme, scheme)
                 let suffix = scheme == .dark ? "dark" : "light"
-                for page in ["", "-details"] {
-                    model.showsDetails = !page.isEmpty
+                for tab in MenuTab.allCases where tab == .sessions || name == "busy" {
+                    model.tab = tab
                     write(view, appearance: NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!,
-                          to: dir.appendingPathComponent("\(name)\(page)-\(suffix).png"))
-                    if name != "busy" { break }
+                          to: dir.appendingPathComponent("\(name)\(tab == .sessions ? "" : "-\(tab.rawValue)")-\(suffix).png"))
                 }
             }
         }
@@ -158,8 +157,9 @@ enum Snapshot {
         for scheme in [ColorScheme.light, .dark] {
             let suffix = scheme == .dark ? "dark" : "light"
             let appearance = NSAppearance(named: scheme == .dark ? .darkAqua : .aqua)!
-            for (name, model, details) in [("menu", menu, false), ("menu-details", menu, true), ("signin", signIn, false)] {
-                model.showsDetails = details
+            for (name, model, tab) in [("menu", menu, .sessions), ("menu-limits", menu, .limits), ("menu-tokens", menu, .tokens),
+                                       ("signin", signIn, .sessions)] as [(String, AppModel, MenuTab)] {
+                model.tab = tab
                 write(MenuOnDesktop(model: model).environment(\.colorScheme, scheme), appearance: appearance,
                       to: dir.appendingPathComponent("readme-\(name)-\(suffix).png"), scale: 2)
             }

@@ -10,7 +10,6 @@ struct MenuView: View {
     @EnvironmentObject var model: AppModel
     @AppStorage(PrefKey.showRemaining) private var showRemaining = false
     @AppStorage(PrefKey.colorIndicator) private var colors = true
-    @AppStorage(PrefKey.showModels) private var showModels = true
 
     @Environment(\.openURL) private var openURL
 
@@ -19,11 +18,7 @@ struct MenuView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if model.showsDetails {
-                DetailsPage(activity: model.activity)
-            } else {
-                main
-            }
+            content
         }
         .foregroundStyle(Theme.gray1000)
         .background(Theme.background100)
@@ -33,9 +28,8 @@ struct MenuView: View {
         .onDisappear { model.menuClosed() }
     }
 
-    /// What to know at a glance. The rest is on the details page.
     @ViewBuilder
-    private var main: some View {
+    private var content: some View {
         header
         if let problem = model.problem { problemNotice(problem) }
         if let message = model.message {
@@ -45,13 +39,11 @@ struct MenuView: View {
             VStack(alignment: .leading, spacing: 16) {
                 hero(primary)
                 historyChart(primary)
-                limits(primary)
             }
             .padding(EdgeInsets(top: 12, leading: 16, bottom: 16, trailing: 16))
             .opacity(model.stale ? 0.6 : 1)
         }
-        ActivitySection(activity: model.activity)
-        DetailsLink(activity: model.activity)
+        MenuTabs(activity: model.activity)
         Rule(inset: 16)
         footer
     }
@@ -274,57 +266,6 @@ struct MenuView: View {
         let remainingH = resetsAt.timeIntervalSince(now) / 3600
         let h = min(remainingH, (100 - primary.percent) / rate)
         return (min(1, nowX + h / primary.hours), min(1, (primary.percent + rate * h) / 100))
-    }
-
-    // MARK: The other limits
-
-    /// The tightest weekly limit, and extra usage.
-    @ViewBuilder
-    private func limits(_ primary: PrimaryWindow) -> some View {
-        let now = model.now
-        let tightest = tightestWeekly(model.weeklyLimits(models: showModels), now: now)
-        // On a monthly-only plan the spend is the limit itself, not extra.
-        let extra = primary.kind == .monthly ? nil : model.usage?.extra
-        if tightest != nil || extra != nil {
-            VStack(alignment: .leading, spacing: 10) {
-                if let (limit, runsOutAt) = tightest {
-                    VStack(alignment: .leading, spacing: 4) {
-                        WeeklyLimitRow(name: limit.key == WeeklyLimit.total ? "Week" : "Week, \(limit.name)", window: limit.window, now: now)
-                        if let runsOutAt {
-                            Text(shortfall(limit.window, runsOutAt: runsOutAt))
-                                .font(.geist(12).monospacedDigit())
-                                .foregroundStyle(colors ? Theme.amber900 : Theme.gray900)
-                                // In line with the bar it explains.
-                                .padding(.leading, LimitRow.nameWidth + LimitRow.spacing)
-                        }
-                    }
-                }
-                if let extra { extraRow(extra) }
-            }
-        }
-    }
-
-    private func extraRow(_ extra: ExtraUsage) -> some View {
-        let money = { (amount: Double) in formatMoneyCompact(amount, currency: extra.currency) }
-        let pct = extra.limit.map { extra.used / $0 * 100 } ?? 0
-        let value = extra.limit.map { showRemaining ? "\(money(max(0, $0 - extra.used))) left" : "\(money(extra.used)) of \(money($0))" }
-        return LimitRow(name: "Extra usage", value: value ?? "\(money(extra.used)) this month", fraction: pct / 100,
-                        color: Theme.fill(pct, colors: colors), valueColor: Theme.text(pct, colors: colors),
-                        showMeter: extra.limit != nil)
-    }
-
-    /// When a weekly limit runs out, against when it resets.
-    private func shortfall(_ window: UsageWindow, runsOutAt: Date) -> String {
-        let now = model.now
-        var out = formatResetDay(runsOutAt, now: now)
-        var resets = window.resetsAt.map { formatResetDay($0, now: now) }
-        // The same day takes the time to tell them apart.
-        if out == resets {
-            out = formatClock(runsOutAt, now: now)
-            resets = formatClock(window.resetsAt, now: now)
-        }
-        let what = window.percent >= 100 ? "Limit reached" : "Runs out \(out)"
-        return resets.map { "\(what), resets \($0)" } ?? what
     }
 
     // MARK: Footer

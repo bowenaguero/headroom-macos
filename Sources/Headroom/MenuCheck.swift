@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Debug builds only: opens the real menu, goes to its details page and back,
+// Debug builds only: opens the real menu, goes through its tabs and back,
 // and checks that it hangs from the menu bar the whole time. SwiftUI owns that
 // window, so only a running app can tell. Run with
 // HEADROOM_MENU_CHECK=1 .build/debug/Headroom; it exits with 1 on a failure.
@@ -17,7 +17,7 @@ enum MenuCheck {
     private static let started = Date()
     private static var failures = 0
 
-    /// With one session, so that the details are the taller page.
+    /// With one session, so that the other tabs are taller.
     private static let shown: AppModel = {
         let now = Date()
         func reset(in hours: Double) -> String { ISO8601DateFormatter().string(from: now.addingTimeInterval(hours * 3600)) }
@@ -42,24 +42,29 @@ enum MenuCheck {
         guard let menu else { print("FAIL: the menu did not open"); exit(1) }
         let short = menu.frame.height
         screenshot("main")
-        // The line that leads to the details is the last above the footer.
-        click(menu, x: 60, fromTop: short - (40 + 1 + 22))
-        await watch("click through to the details", tallerThan: short)
+        // The tabs are above the only session, which has two lines and the footer below.
+        let tabs = short - (41 + 8 + 41 + 2 + 26)
+        click(menu, x: 300, fromTop: tabs)
+        await watch("click the tokens tab", tallerThan: short)
         let tall = menu.frame.height
-        screenshot("details")
-        click(menu, x: 24, fromTop: 28)
-        await watch("click back", height: short)
-        shown.showsDetails = true
-        await watch("show the details", height: tall)
+        screenshot("tokens")
+        click(menu, x: 180, fromTop: tabs)
+        await watch("click the limits tab", tallerThan: short)
+        if shown.tab != .limits { fail("the limits tab is not open") }
+        screenshot("limits")
+        click(menu, x: 60, fromTop: tabs)
+        await watch("click the sessions tab", height: short)
+        shown.tab = .tokens
+        await watch("show the tokens", height: tall)
         await reopen()
-        await watch("reopen the menu, back on its first page", height: short)
-        await reopen { shown.showsDetails = true }
-        await watch("reopen the menu, on the details meanwhile", height: tall)
-        shown.showsDetails = false
+        await watch("reopen the menu, back on its first tab", height: short)
+        await reopen { shown.tab = .tokens }
+        await watch("reopen the menu, on the tokens meanwhile", height: tall)
+        shown.tab = .sessions
         await pause(0.05)
-        shown.showsDetails = true
+        shown.tab = .tokens
         await pause(0.05)
-        shown.showsDetails = false
+        shown.tab = .sessions
         await watch("go back and forth quickly", height: short)
         screenshot("reopened")
         exit(failures == 0 ? 0 : 1)
