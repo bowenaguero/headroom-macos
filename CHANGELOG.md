@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0](https://github.com/bowenaguero/headroom-macos/compare/v0.8.0...v0.9.0) (2026-12-29)
+
+
+### Features
+
+* **menu:** put sessions, limits and tokens in tabs that show their numbers ([#31](https://github.com/bowenaguero/headroom-macos/issues/31)) ([ec17215](https://github.com/bowenaguero/headroom-macos/commit/ec17215969aee8ef366aec46ce2f2f0163c9aad5))
+
 ## [0.8.0](https://github.com/bowenaguero/headroom-macos/compare/v0.7.1...v0.8.0) (2026-12-28)
 
 
