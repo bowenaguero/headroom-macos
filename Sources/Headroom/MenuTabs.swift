@@ -46,7 +46,8 @@ struct MenuTabs: View {
         var id: MenuTab
         var name: String
         var value: String
-        var color = Theme.gray1000
+        /// Only for a number that means something.
+        var color: Color?
     }
 
     var body: some View {
@@ -85,15 +86,19 @@ struct MenuTabs: View {
     private var limits: Item? {
         if let (limit, runsOutAt) = tightestWeekly(model.weeklyLimits(models: showModels), now: model.now) {
             let p = limit.window.percent
+            // Quiet until it runs high, or will run out before it resets.
             return Item(id: .limits, name: limit.key == WeeklyLimit.total ? "Week" : "Week, \(limit.name)",
                         value: percentText(p, remaining: showRemaining),
-                        // Quiet until it runs high, or will run out before it resets.
-                        color: Theme.text(runsOutAt == nil ? p : max(75, p), colors: colors))
+                        color: warning(runsOutAt == nil ? p : max(75, p)))
         }
         return model.extraUsage.map { extra in
             Item(id: .limits, name: "Extra usage", value: formatMoneyCompact(extra.used, currency: extra.currency),
-                 color: Theme.text(extra.limit.map { extra.used / $0 * 100 } ?? 0, colors: colors))
+                 color: warning(extra.limit.map { extra.used / $0 * 100 } ?? 0))
         }
+    }
+
+    private func warning(_ percent: Double) -> Color? {
+        colors && percent >= 75 ? Theme.text(percent, colors: true) : nil
     }
 
     private var ledger: UsageLedger? {
@@ -113,11 +118,11 @@ private func percentText(_ percent: Double, remaining: Bool) -> String {
     remaining ? "\(Int(max(0, 100 - percent).rounded()))% left" : "\(Int(percent.rounded()))%"
 }
 
-/// A line, a name, and its number.
+/// A line, a name, and its number, quiet until it means something.
 private struct TabStyle: ButtonStyle {
     var name: String
     var value: String
-    var color: Color
+    var color: Color?
     var selected: Bool
 
     func makeBody(configuration: Configuration) -> some View {
@@ -132,8 +137,10 @@ private struct TabStyle: ButtonStyle {
             VStack(alignment: .leading, spacing: 0) {
                 (style.selected ? Theme.gray1000 : hovering ? Theme.gray700 : Theme.gray400).frame(height: 2)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(style.name).font(.geist(12)).foregroundStyle(style.selected ? Theme.gray1000 : Theme.gray900)
-                    Text(style.value).font(.geist(16, .semibold).monospacedDigit()).tracking(-0.16).foregroundStyle(style.color)
+                    Text(style.name).font(.geist(13, .medium)).foregroundStyle(style.selected ? Theme.gray1000 : Theme.gray900)
+                    Text(style.value)
+                        .font(.geist(12, style.color == nil ? .regular : .medium).monospacedDigit())
+                        .foregroundStyle(style.color ?? Theme.gray900)
                 }
                 .lineLimit(1)
                 .padding(.vertical, 8)
@@ -262,7 +269,7 @@ private struct Pane<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) { content }
-            .padding(EdgeInsets(top: 4, leading: 16, bottom: 14, trailing: 16))
+            .padding(EdgeInsets(top: 8, leading: 16, bottom: 14, trailing: 16))
     }
 }
 

@@ -66,7 +66,7 @@ struct ActivitySection: View {
                     note("and \(activity.rows.count - Self.maxRows) more")
                 }
             }
-            .padding(EdgeInsets(top: 2, leading: 8, bottom: 8, trailing: 8))
+            .padding(EdgeInsets(top: 6, leading: 8, bottom: 8, trailing: 8))
         } else {
             ActivityOffer(activity: activity)
         }
@@ -130,7 +130,7 @@ private struct ActivityOffer: View {
                     .help("Don’t show this again")
                     .accessibilityLabel("Don’t show this again")
             }
-            .padding(EdgeInsets(top: 4, leading: 16, bottom: 12, trailing: 8))
+            .padding(EdgeInsets(top: 8, leading: 16, bottom: 12, trailing: 8))
         }
     }
 }

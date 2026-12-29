@@ -43,7 +43,7 @@ enum MenuCheck {
         let short = menu.frame.height
         screenshot("main")
         // The tabs are above the only session, which has two lines and the footer below.
-        let tabs = short - (41 + 8 + 41 + 2 + 26)
+        let tabs = short - (41 + 8 + 41 + 6 + 25)
         click(menu, x: 300, fromTop: tabs)
         await watch("click the tokens tab", tallerThan: short)
         let tall = menu.frame.height
